@@ -93,3 +93,17 @@ Test is the **official** RFIW private test, so test numbers compare with publish
   score ≥ 0.5, seed 42, 1,000 random faces per set): train 100.0%, val 99.9%, test 99.9%; median detector
   score 0.84; 0–3 images per 1,000 contain a second face (the most central one is used). ~25 ms/image on CPU.
   Results in `results/alignment_check.json`.
+
+### Phase 4 search protocol (`scripts/search_eval.py`, our own — no official T-2/T-3 lists in the Kaggle copy)
+
+- Roles from the public relation lists: `fd/fs/md/ms` give each child's father/mother and everyone's gender;
+  `bb/ss/sibs` give siblings. No ages exist in FIW, so only a **gender** metadata filter is simulated.
+- Test = val families (85 of 157 have an *eligible* child: faces for the child, both parents and ≥ 1 sibling);
+  tune = train families (cosine scorer only, since the Phase 3 head was trained on them). Seed 42.
+- Each gallery family declares one eligible child as missing (seeded); its evidence is that child's parents and
+  siblings, never the child. Probe = every eligible val child, one photo (seeded); its own family declares it.
+- Strict photo rule (headline): drop relative faces from any photo that contains the probe. 235 of 243 probes
+  have a sibling face cropped from a group photo that also contains the probe.
+- Family score = mean over relatives of (mean over that relative's photos of cosine with the probe).
+- Metrics: top-1/5/10, mAP (one relevant family → AP = 1/rank), search AUC, exact chance for the gallery size,
+  family-bootstrap 95% CIs. Also a literature-style face-level retrieval mAP for comparison with published numbers.

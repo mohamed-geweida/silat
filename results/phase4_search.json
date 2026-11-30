@@ -1,0 +1,389 @@
+{
+  "protocol": "our FIW search protocol (docs/DATA.md); test = val families, tune = train families",
+  "seed": 42,
+  "strict_photos": true,
+  "aggregation": {
+    "relatives": "mean",
+    "photos": "mean",
+    "tune_mAP": {
+      "mean/mean": 0.5564,
+      "mean/max": 0.4321,
+      "max/mean": 0.4237,
+      "max/max": 0.3528
+    }
+  },
+  "test_families_in_gallery": 85,
+  "test_probes": 243,
+  "tri_subject": {
+    "cosine": {
+      "triplets": 428,
+      "auc_father_mother": 0.8421,
+      "auc_father_only": 0.7818,
+      "auc_mother_only": 0.7625,
+      "threshold_from_train": 0.0468,
+      "acc": 0.757
+    },
+    "metric_id": {
+      "triplets": 428,
+      "auc_father_mother": 0.8588,
+      "auc_father_only": 0.7942,
+      "auc_mother_only": 0.7891
+    }
+  },
+  "search": {
+    "cosine": {
+      "1 one parent": {
+        "probes": 243,
+        "gallery_mean": 85.0,
+        "top1": 0.1728,
+        "top5": 0.3498,
+        "top10": 0.4527,
+        "mAP": 0.2672,
+        "search_auc": 0.7187,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "2 both parents": {
+        "probes": 243,
+        "gallery_mean": 85.0,
+        "top1": 0.3169,
+        "top5": 0.5473,
+        "top10": 0.6379,
+        "mAP": 0.4323,
+        "search_auc": 0.827,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "3 + siblings": {
+        "probes": 243,
+        "gallery_mean": 85.0,
+        "top1": 0.5226,
+        "top5": 0.7695,
+        "top10": 0.8395,
+        "mAP": 0.6297,
+        "search_auc": 0.9141,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "4 + all photos": {
+        "probes": 243,
+        "gallery_mean": 85.0,
+        "top1": 0.6132,
+        "top5": 0.8148,
+        "top10": 0.8724,
+        "mAP": 0.7095,
+        "search_auc": 0.9281,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "5 + gender filter": {
+        "probes": 243,
+        "gallery_mean": 42.9,
+        "top1": 0.6872,
+        "top5": 0.8683,
+        "top10": 0.9136,
+        "mAP": 0.7673,
+        "search_auc": 0.9272,
+        "chance": {
+          "top1": 0.0234,
+          "top5": 0.1169,
+          "top10": 0.2338,
+          "mAP": 0.1015
+        }
+      }
+    },
+    "metric_id": {
+      "1 one parent": {
+        "probes": 243,
+        "gallery_mean": 85.0,
+        "top1": 0.1687,
+        "top5": 0.3663,
+        "top10": 0.4938,
+        "mAP": 0.2749,
+        "search_auc": 0.7313,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "2 both parents": {
+        "probes": 243,
+        "gallery_mean": 85.0,
+        "top1": 0.3374,
+        "top5": 0.5514,
+        "top10": 0.6626,
+        "mAP": 0.4469,
+        "search_auc": 0.8372,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "3 + siblings": {
+        "probes": 243,
+        "gallery_mean": 85.0,
+        "top1": 0.535,
+        "top5": 0.7778,
+        "top10": 0.8601,
+        "mAP": 0.6484,
+        "search_auc": 0.9184,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "4 + all photos": {
+        "probes": 243,
+        "gallery_mean": 85.0,
+        "top1": 0.6173,
+        "top5": 0.8313,
+        "top10": 0.8848,
+        "mAP": 0.7162,
+        "search_auc": 0.9315,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "5 + gender filter": {
+        "probes": 243,
+        "gallery_mean": 42.9,
+        "top1": 0.679,
+        "top5": 0.8601,
+        "top10": 0.9259,
+        "mAP": 0.7686,
+        "search_auc": 0.9305,
+        "chance": {
+          "top1": 0.0234,
+          "top5": 0.1169,
+          "top10": 0.2338,
+          "mAP": 0.1015
+        }
+      }
+    }
+  },
+  "face_level_retrieval": {
+    "cosine": {
+      "probes": 238,
+      "gallery_faces": 3094,
+      "mAP": 0.1485
+    },
+    "metric_id": {
+      "probes": 238,
+      "gallery_faces": 3094,
+      "mAP": 0.1526
+    }
+  },
+  "bootstrap_95ci": {
+    "n": 1000,
+    "unit": "probe family",
+    "mAP cosine | 1 one parent": [
+      0.2237,
+      0.3169
+    ],
+    "top10 cosine | 1 one parent": [
+      0.3884,
+      0.5169
+    ],
+    "mAP cosine | 2 both parents": [
+      0.3672,
+      0.4982
+    ],
+    "top10 cosine | 2 both parents": [
+      0.5555,
+      0.7053
+    ],
+    "mAP cosine | 3 + siblings": [
+      0.5776,
+      0.6851
+    ],
+    "top10 cosine | 3 + siblings": [
+      0.787,
+      0.8914
+    ],
+    "mAP cosine | 4 + all photos": [
+      0.6558,
+      0.7704
+    ],
+    "top10 cosine | 4 + all photos": [
+      0.8201,
+      0.9217
+    ],
+    "mAP cosine | 5 + gender filter": [
+      0.7175,
+      0.8226
+    ],
+    "top10 cosine | 5 + gender filter": [
+      0.8792,
+      0.9466
+    ],
+    "mAP metric_id | 1 one parent": [
+      0.2312,
+      0.3238
+    ],
+    "top10 metric_id | 1 one parent": [
+      0.4285,
+      0.5579
+    ],
+    "mAP metric_id | 2 both parents": [
+      0.379,
+      0.511
+    ],
+    "top10 metric_id | 2 both parents": [
+      0.5818,
+      0.7269
+    ],
+    "mAP metric_id | 3 + siblings": [
+      0.5952,
+      0.7013
+    ],
+    "top10 metric_id | 3 + siblings": [
+      0.8102,
+      0.9087
+    ],
+    "mAP metric_id | 4 + all photos": [
+      0.6635,
+      0.7739
+    ],
+    "top10 metric_id | 4 + all photos": [
+      0.8354,
+      0.9309
+    ],
+    "mAP metric_id | 5 + gender filter": [
+      0.7199,
+      0.8199
+    ],
+    "top10 metric_id | 5 + gender filter": [
+      0.894,
+      0.9565
+    ],
+    "mAP cosine | 2 both parents - cosine | 1 one parent": [
+      0.116,
+      0.2082
+    ],
+    "top10 cosine | 2 both parents - cosine | 1 one parent": [
+      0.1209,
+      0.2441
+    ],
+    "mAP cosine | 3 + siblings - cosine | 2 both parents": [
+      0.1408,
+      0.2548
+    ],
+    "top10 cosine | 3 + siblings - cosine | 2 both parents": [
+      0.1373,
+      0.2783
+    ],
+    "mAP cosine | 4 + all photos - cosine | 3 + siblings": [
+      0.0463,
+      0.1207
+    ],
+    "top10 cosine | 4 + all photos - cosine | 3 + siblings": [
+      0.0046,
+      0.0638
+    ],
+    "mAP cosine | 5 + gender filter - cosine | 4 + all photos": [
+      0.0397,
+      0.0776
+    ],
+    "top10 cosine | 5 + gender filter - cosine | 4 + all photos": [
+      0.0174,
+      0.0677
+    ],
+    "mAP metric_id | 2 both parents - metric_id | 1 one parent": [
+      0.1238,
+      0.217
+    ],
+    "top10 metric_id | 2 both parents - metric_id | 1 one parent": [
+      0.1053,
+      0.2264
+    ],
+    "mAP metric_id | 3 + siblings - metric_id | 2 both parents": [
+      0.1455,
+      0.2557
+    ],
+    "top10 metric_id | 3 + siblings - metric_id | 2 both parents": [
+      0.1352,
+      0.2699
+    ],
+    "mAP metric_id | 4 + all photos - metric_id | 3 + siblings": [
+      0.0352,
+      0.1069
+    ],
+    "top10 metric_id | 4 + all photos - metric_id | 3 + siblings": [
+      -0.0041,
+      0.0551
+    ],
+    "mAP metric_id | 5 + gender filter - metric_id | 4 + all photos": [
+      0.0361,
+      0.0693
+    ],
+    "top10 metric_id | 5 + gender filter - metric_id | 4 + all photos": [
+      0.0172,
+      0.0698
+    ],
+    "mAP metric_id | 1 one parent - cosine | 1 one parent": [
+      -0.0052,
+      0.0214
+    ],
+    "top10 metric_id | 1 one parent - cosine | 1 one parent": [
+      0.0087,
+      0.0784
+    ],
+    "mAP metric_id | 2 both parents - cosine | 2 both parents": [
+      -0.0102,
+      0.0417
+    ],
+    "top10 metric_id | 2 both parents - cosine | 2 both parents": [
+      -0.0042,
+      0.0553
+    ],
+    "mAP metric_id | 3 + siblings - cosine | 3 + siblings": [
+      -0.0019,
+      0.0395
+    ],
+    "top10 metric_id | 3 + siblings - cosine | 3 + siblings": [
+      0.0041,
+      0.0418
+    ],
+    "mAP metric_id | 4 + all photos - cosine | 4 + all photos": [
+      -0.0091,
+      0.0226
+    ],
+    "top10 metric_id | 4 + all photos - cosine | 4 + all photos": [
+      -0.0075,
+      0.0372
+    ],
+    "mAP metric_id | 5 + gender filter - cosine | 5 + gender filter": [
+      -0.0154,
+      0.018
+    ],
+    "top10 metric_id | 5 + gender filter - cosine | 5 + gender filter": [
+      -0.0042,
+      0.0324
+    ]
+  }
+}
