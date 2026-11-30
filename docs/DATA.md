@@ -82,7 +82,7 @@ Test is the **official** RFIW private test, so test numbers compare with publish
   | Test pairs | 18,196 | 15,040 | 18,166 | 838 | 1,588 | 952 | 1,470 | 14,394 | 14,806 | 9,716 | 4,796 |
 
 - Family overlap check: train ∩ val = 0 families (asserted). Pool vs test: 0 identical images in `train-faces`;
-  embedding near-duplicate check still to do (Phase 2).
+  embedding check (Phase 2): 66 test faces (1.3%) are near-duplicates of pool faces; removing their pairs changes accuracy by 0.02 pts (`results/test_leakage_check.json`).
 - Same-photo pair check: train ∩ val = 0 shared photo IDs (asserted). Within a split, never pair two faces with
   the same `P#####`. Of all positive image pairs, 2–10% per relation (train 3–10%, val 0–7%) come from the same
   source photo → these must be filtered out (`notebooks/01_data_exploration.ipynb`, section 4).

@@ -31,6 +31,19 @@ def read_pairs(path):
         return [(r["p1"].strip("/"), r["p2"].strip("/")) for r in csv.DictReader(f)]
 
 
+def read_test_labels(lst):
+    """Labels for one official test list, aligned with read_pairs(lst). Returns (labels, note)."""
+    n_pairs = len(read_pairs(lst))
+    # some label files start with a "label" header line, others don't
+    labels = [int(l) for l in (PRIV_LABELS / lst.name).read_text().split() if l.isdigit()]
+    note = ""
+    if len(labels) == n_pairs + 1 and labels[-1] == 1 and sum(labels[:-1]) * 2 == n_pairs:
+        # fd.csv ships with one stray trailing "1" (7520×1, 7520×0, 1×1); every list is half 1s then half 0s
+        labels, note = labels[:-1], "dropped 1 stray trailing label"
+    assert len(labels) == n_pairs, f"{lst.name}: {n_pairs} pairs vs {len(labels)} labels"
+    return labels, note
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=42)
@@ -81,15 +94,8 @@ def main():
     # Official test set
     test = {"faces": len(list(PRIV_FACES.glob("*.jpg"))), "pairs_per_relation": {}}
     for lst in sorted(PRIV_LISTS.glob("*.csv")):
-        n_pairs = len(read_pairs(lst))
-        # some label files start with a "label" header line, others don't
-        labels = [int(l) for l in (PRIV_LABELS / lst.name).read_text().split() if l.isdigit()]
-        note = ""
-        if len(labels) == n_pairs + 1 and labels[-1] == 1 and sum(labels[:-1]) * 2 == n_pairs:
-            # fd.csv ships with one stray trailing "1" (7520×1, 7520×0, 1×1); every list is half 1s then half 0s
-            labels, note = labels[:-1], "dropped 1 stray trailing label"
-        assert len(labels) == n_pairs, f"{lst.name}: {n_pairs} pairs vs {len(labels)} labels"
-        test["pairs_per_relation"][lst.stem] = {"pairs": n_pairs, "positive": sum(labels)} | ({"note": note} if note else {})
+        labels, note = read_test_labels(lst)
+        test["pairs_per_relation"][lst.stem] = {"pairs": len(labels), "positive": sum(labels)} | ({"note": note} if note else {})
     stats["test"] = test
 
     # Leakage self-checks (CLAUDE.md rules 1 and 2)
