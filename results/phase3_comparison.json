@@ -1,0 +1,172 @@
+{
+  "baseline_cosine": {
+    "val_auc": 0.806,
+    "test_acc": 0.7584,
+    "test_auc": 0.8388,
+    "test_acc_per_relation": {
+      "fd": 0.6955,
+      "fs": 0.7293,
+      "md": 0.759,
+      "ms": 0.7452,
+      "bb": 0.8729,
+      "ss": 0.8207,
+      "sibs": 0.7455,
+      "gfgd": 0.5871,
+      "gfgs": 0.6266,
+      "gmgd": 0.645,
+      "gmgs": 0.6687
+    }
+  },
+  "runs": {
+    "mlp": {
+      "val_auc": 0.7966,
+      "val_auc_gain_over_cosine": -0.0094,
+      "gain_95ci": [
+        -0.0156,
+        -0.0031
+      ],
+      "gain_share_positive": 0.001,
+      "test_acc": 0.7387,
+      "test_auc": 0.8191,
+      "test_acc_per_relation": {
+        "fd": 0.6935,
+        "fs": 0.7161,
+        "md": 0.7357,
+        "ms": 0.7229,
+        "bb": 0.8318,
+        "ss": 0.8021,
+        "sibs": 0.7273,
+        "gfgd": 0.605,
+        "gfgs": 0.6196,
+        "gmgd": 0.6345,
+        "gmgs": 0.6612
+      }
+    },
+    "mlp_rel": {
+      "val_auc": 0.8045,
+      "val_auc_gain_over_cosine": -0.0015,
+      "gain_95ci": [
+        -0.0092,
+        0.006
+      ],
+      "gain_share_positive": 0.362,
+      "test_acc": 0.7475,
+      "test_auc": 0.8303,
+      "test_acc_per_relation": {
+        "fd": 0.6937,
+        "fs": 0.7155,
+        "md": 0.7377,
+        "ms": 0.7269,
+        "bb": 0.8596,
+        "ss": 0.8296,
+        "sibs": 0.744,
+        "gfgd": 0.6217,
+        "gfgs": 0.6341,
+        "gmgd": 0.6271,
+        "gmgs": 0.6374
+      }
+    },
+    "metric": {
+      "val_auc": 0.7538,
+      "val_auc_gain_over_cosine": -0.0522,
+      "gain_95ci": [
+        -0.0646,
+        -0.0388
+      ],
+      "gain_share_positive": 0.0,
+      "test_acc": 0.6931,
+      "test_auc": 0.7608,
+      "test_acc_per_relation": {
+        "fd": 0.6439,
+        "fs": 0.668,
+        "md": 0.6799,
+        "ms": 0.6729,
+        "bb": 0.7972,
+        "ss": 0.7535,
+        "sibs": 0.6876,
+        "gfgd": 0.5883,
+        "gfgs": 0.5913,
+        "gmgd": 0.6134,
+        "gmgs": 0.6116
+      }
+    },
+    "res_mlp_rel": {
+      "val_auc": 0.8128,
+      "val_auc_gain_over_cosine": 0.0068,
+      "gain_95ci": [
+        0.0037,
+        0.0105
+      ],
+      "gain_share_positive": 1.0,
+      "test_acc": 0.7601,
+      "test_auc": 0.8433,
+      "test_acc_per_relation": {
+        "fd": 0.7045,
+        "fs": 0.7297,
+        "md": 0.7534,
+        "ms": 0.7375,
+        "bb": 0.8775,
+        "ss": 0.8332,
+        "sibs": 0.7474,
+        "gfgd": 0.6253,
+        "gfgs": 0.6335,
+        "gmgd": 0.6355,
+        "gmgs": 0.6871
+      }
+    },
+    "res_mlp_rel_nosum": {
+      "val_auc": 0.8131,
+      "val_auc_gain_over_cosine": 0.0071,
+      "gain_95ci": [
+        0.0052,
+        0.0091
+      ],
+      "gain_share_positive": 1.0,
+      "test_acc": 0.763,
+      "test_auc": 0.8445,
+      "test_acc_per_relation": {
+        "fd": 0.7059,
+        "fs": 0.7319,
+        "md": 0.7576,
+        "ms": 0.7451,
+        "bb": 0.879,
+        "ss": 0.8361,
+        "sibs": 0.7496,
+        "gfgd": 0.6181,
+        "gfgs": 0.6398,
+        "gmgd": 0.6292,
+        "gmgs": 0.681
+      }
+    },
+    "metric_id": {
+      "val_auc": 0.8163,
+      "val_auc_gain_over_cosine": 0.0103,
+      "gain_95ci": [
+        0.0072,
+        0.0137
+      ],
+      "gain_share_positive": 1.0,
+      "test_acc": 0.7637,
+      "test_auc": 0.8446,
+      "test_acc_per_relation": {
+        "fd": 0.7025,
+        "fs": 0.7347,
+        "md": 0.7637,
+        "ms": 0.7505,
+        "bb": 0.8763,
+        "ss": 0.8276,
+        "sibs": 0.7563,
+        "gfgd": 0.6002,
+        "gfgs": 0.6196,
+        "gmgd": 0.6334,
+        "gmgs": 0.6619
+      }
+    }
+  },
+  "bootstrap": {
+    "n": 1000,
+    "unit": "val family",
+    "seed": 42
+  },
+  "chosen_on_val": "metric_id"
+}

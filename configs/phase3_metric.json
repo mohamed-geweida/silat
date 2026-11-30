@@ -1,0 +1,12 @@
+{
+ "name": "metric",
+ "encoder": "buffalo_l",
+ "model": "metric", "out_dim": 128,
+ "per_pair": 8,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "batch": 512,
+ "epochs": 40,
+ "patience": 6,
+ "seed": 42
+}

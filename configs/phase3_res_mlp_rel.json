@@ -1,0 +1,13 @@
+{
+ "name": "res_mlp_rel",
+ "encoder": "buffalo_l",
+ "model": "mlp", "residual": true, "use_relation": true, "hidden": 64, "dropout": 0.5,
+ "features": ["prod", "absdiff", "sqdiff", "sum"],
+ "per_pair": 8,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "batch": 512,
+ "epochs": 40,
+ "patience": 6,
+ "seed": 42
+}
