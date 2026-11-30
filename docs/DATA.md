@@ -84,5 +84,9 @@ Test is the **official** RFIW private test, so test numbers compare with publish
 - Family overlap check: train ∩ val = 0 families (asserted). Pool vs test: 0 identical images in `train-faces`;
   embedding near-duplicate check still to do (Phase 2).
 - Same-photo pair check: train ∩ val = 0 shared photo IDs (asserted). Within a split, never pair two faces with
-  the same `P#####`.
+  the same `P#####`. Of all positive image pairs, 2–10% per relation (train 3–10%, val 0–7%) come from the same
+  source photo → these must be filtered out (`notebooks/01_data_exploration.ipynb`, section 4).
+- Other findings: all faces are 224×224 crops (pool and test); 10 pool families (8 train, 2 val) have empty
+  folders; median 4 images per member and 4 members per family; train/val distributions look alike
+  (`results/figures/fiw_images_members.png`).
 - Alignment success rate:
