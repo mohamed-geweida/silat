@@ -41,8 +41,48 @@ Alternative: `fiftyone` zoo dataset `fiw`.
 
 ## Data audit (fill in during Phase 1)
 
-- Families / people / images per split:
-- Pairs per relation per split:
-- Family overlap check:
-- Same-photo pair check:
+### What the Kaggle download contains (`data/raw/fiw/`, 2026-11-30)
+
+macOS junk (`._*`, `.DS_Store`, 30,465 files) was deleted after unzipping. Counts are real `.jpg` files.
+
+| Folder | What it is | Images | Families | Use |
+|---|---|---|---|---|
+| `train-faces/` | Labelled faces, `F####/MID#/P#####_face#.jpg` | 20,080 | 786 | Train + val pool (candidate) |
+| `test-public-faces/` | Same 786 families: 20,071 identical images + 472 extra (80 families) − 9 | 20,726 (20,543 unique) | 786 | Alternative pool; 2 images identical to private test |
+| `test-public-lists/` | `p1,p2` member-level pairs per relation, **positives only** (no label column, despite the README) | 6,433 pairs | — | Positive pairs; negatives must be sampled |
+| `test-private-faces/` | Blind test faces `face#.jpg` | 4,949 (4,921 unique) | unknown (anonymised) | **Test** |
+| `test-private-lists/` + `-labels/` | 11 relation lists, balanced 50/50 kin/non-kin, labels given | 99,962 pairs | — | **Test** |
+| `_kaggle2019_do_not_use/` | 2019 Kaggle competition `train/`, `test/`, `test-faces/`, `train_relationships.csv`, `sample_submission.csv` | — | 470 (train) | **Quarantined: leaks the test set** |
+
+**Why the 2019 files are quarantined:** MD5 hashes show 1,717 images in the 2019 `train/` are byte-identical
+to private test faces, and 104 of its 470 families are outside the 786-family pool. Training on it would
+leak test families. `test/` and `test-faces/` have no public labels. Do not use anything in that folder.
+
+- Pool vs private test exact duplicates: `train-faces` 0, `test-public-faces` 2. Zero exact duplicates is
+  necessary but does not prove the test set is family-disjoint; re-check with embedding near-duplicates in Phase 2.
+- Photo IDs (`P#####`): 8,625 in the pool, none shared between families → same-photo filter for train/val pairs
+  = "never pair two faces with the same `P#####`". Not possible on the anonymised test faces.
+- Official val split: not found in the competition data, the FIW_KRT GitHub repo or the FIW project pages
+  (searched 2026-11-30).
+
+### Splits (`scripts/make_splits.py --seed 42`, family lists in `configs/fiw_splits.json`)
+
+Val is **our own** seeded 80/20 family split of the 786-family pool (no official val list was found).
+Test is the **official** RFIW private test, so test numbers compare with published work.
+
+- Families / people / images per split: train 629 / 3,185 (3,115 with images) / 15,607 · val 157 / 780 (766) / 4,473 ·
+  test: 4,949 anonymised faces.
+- Pairs per relation per split: full table in `results/data_stats.json`. Train/val counts are listed **positive**
+  member pairs; test pairs are balanced 50/50. `fd` test labels ship with one stray trailing `1` (dropped).
+
+  | Relation | bb | fd | fs | gfgd | gfgs | gmgd | gmgs | md | ms | sibs | ss |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | Train positives | 440 | 758 | 821 | 150 | 135 | 137 | 122 | 759 | 795 | 745 | 385 |
+  | Val positives | 83 | 178 | 179 | 26 | 27 | 19 | 24 | 199 | 177 | 168 | 106 |
+  | Test pairs | 18,196 | 15,040 | 18,166 | 838 | 1,588 | 952 | 1,470 | 14,394 | 14,806 | 9,716 | 4,796 |
+
+- Family overlap check: train ∩ val = 0 families (asserted). Pool vs test: 0 identical images in `train-faces`;
+  embedding near-duplicate check still to do (Phase 2).
+- Same-photo pair check: train ∩ val = 0 shared photo IDs (asserted). Within a split, never pair two faces with
+  the same `P#####`.
 - Alignment success rate:

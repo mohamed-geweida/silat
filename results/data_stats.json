@@ -1,0 +1,165 @@
+{
+  "seed": 42,
+  "val_frac": 0.2,
+  "pool_dir": "data/raw/fiw/train-faces",
+  "train": {
+    "families": 629,
+    "members": 3185,
+    "members_with_images": 3115,
+    "images": 15607,
+    "photos": 6707,
+    "positive_pairs_per_relation": {
+      "bb": {
+        "listed": 440,
+        "both_have_images": 419
+      },
+      "fd": {
+        "listed": 758,
+        "both_have_images": 740
+      },
+      "fs": {
+        "listed": 821,
+        "both_have_images": 794
+      },
+      "gfgd": {
+        "listed": 150,
+        "both_have_images": 140
+      },
+      "gfgs": {
+        "listed": 135,
+        "both_have_images": 130
+      },
+      "gmgd": {
+        "listed": 137,
+        "both_have_images": 128
+      },
+      "gmgs": {
+        "listed": 122,
+        "both_have_images": 115
+      },
+      "md": {
+        "listed": 759,
+        "both_have_images": 740
+      },
+      "ms": {
+        "listed": 795,
+        "both_have_images": 772
+      },
+      "sibs": {
+        "listed": 745,
+        "both_have_images": 721
+      },
+      "ss": {
+        "listed": 385,
+        "both_have_images": 377
+      }
+    }
+  },
+  "val": {
+    "families": 157,
+    "members": 780,
+    "members_with_images": 766,
+    "images": 4473,
+    "photos": 1918,
+    "positive_pairs_per_relation": {
+      "bb": {
+        "listed": 83,
+        "both_have_images": 82
+      },
+      "fd": {
+        "listed": 178,
+        "both_have_images": 174
+      },
+      "fs": {
+        "listed": 179,
+        "both_have_images": 174
+      },
+      "gfgd": {
+        "listed": 26,
+        "both_have_images": 24
+      },
+      "gfgs": {
+        "listed": 27,
+        "both_have_images": 26
+      },
+      "gmgd": {
+        "listed": 19,
+        "both_have_images": 17
+      },
+      "gmgs": {
+        "listed": 24,
+        "both_have_images": 23
+      },
+      "md": {
+        "listed": 199,
+        "both_have_images": 195
+      },
+      "ms": {
+        "listed": 177,
+        "both_have_images": 173
+      },
+      "sibs": {
+        "listed": 168,
+        "both_have_images": 165
+      },
+      "ss": {
+        "listed": 106,
+        "both_have_images": 105
+      }
+    }
+  },
+  "test": {
+    "faces": 4949,
+    "pairs_per_relation": {
+      "bb": {
+        "pairs": 18196,
+        "positive": 9098
+      },
+      "fd": {
+        "pairs": 15040,
+        "positive": 7520,
+        "note": "dropped 1 stray trailing label"
+      },
+      "fs": {
+        "pairs": 18166,
+        "positive": 9083
+      },
+      "gfgd": {
+        "pairs": 838,
+        "positive": 419
+      },
+      "gfgs": {
+        "pairs": 1588,
+        "positive": 794
+      },
+      "gmgd": {
+        "pairs": 952,
+        "positive": 476
+      },
+      "gmgs": {
+        "pairs": 1470,
+        "positive": 735
+      },
+      "md": {
+        "pairs": 14394,
+        "positive": 7197
+      },
+      "ms": {
+        "pairs": 14806,
+        "positive": 7403
+      },
+      "sibs": {
+        "pairs": 9716,
+        "positive": 4858
+      },
+      "ss": {
+        "pairs": 4796,
+        "positive": 2398
+      }
+    }
+  },
+  "checks": {
+    "family_overlap_train_val": 0,
+    "photo_overlap_train_val": 0
+  }
+}

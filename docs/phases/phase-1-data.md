@@ -4,7 +4,7 @@
 
 ## Tasks
 
-- [ ] Download FIW (Kaggle competition data, FiftyOne zoo, or official SMILE Lab page)
+- [x] Download FIW (Kaggle competition data, FiftyOne zoo, or official SMILE Lab page)
 - [ ] Download KinFaceW-I (second test set)
 - [ ] Exploration notebook (`notebooks/01_data_exploration.ipynb`):
   - number of families, people, images; images per person
@@ -15,7 +15,7 @@
   - confirm no family ID appears in more than one split
   - flag pairs that may be cropped from the same photo (same source image ID / near-duplicate check)
 - [ ] Face detection + alignment check: what % of images give a usable aligned 112×112 face?
-- [ ] Write split statistics to `results/data_stats.json`
+- [x] Write split statistics to `results/data_stats.json`
 - [ ] Start Phase 6 collection in parallel (see `phase-6-egyptian-set.md`)
 
 ## Deliverables
@@ -27,6 +27,8 @@
 ## Done when
 
 - [ ] Splits are confirmed family-disjoint
-- [ ] Every relation type has a known pair count per split
+- [x] Every relation type has a known pair count per split
 
 ## Log
+- **2026-11-30** — FIW downloaded from Kaggle using the `.env` token (global `~/.kaggle` bypassed). Audit of folders, hashes and photo IDs written to `docs/DATA.md`. Kaggle 2019 files quarantined in `data/raw/fiw/_kaggle2019_do_not_use/` (1,717 images identical to the private test set). Official val split not found; decision pending.
+- **2026-11-30** — No official val split found, so val = seeded 80/20 family split of the 786-family pool (`scripts/make_splits.py --seed 42`): train 629 families / 15,607 images, val 157 / 4,473; test = official RFIW private test (4,949 faces, 99,962 pairs). Train/val family and photo overlap = 0 (asserted). Stats in `results/data_stats.json`, family lists in `configs/fiw_splits.json`. Test family-disjointness only checked by exact image hash so far.
