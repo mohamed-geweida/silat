@@ -1,0 +1,14 @@
+kaggle>=1.8
+kagglehub
+numpy
+pandas
+scikit-learn
+matplotlib
+tqdm
+opencv-python
+torch
+torchvision
+insightface
+onnxruntime
+pyyaml
+jupyter
