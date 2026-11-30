@@ -14,7 +14,7 @@
 - [ ] **Leakage audit:**
   - confirm no family ID appears in more than one split
   - flag pairs that may be cropped from the same photo (same source image ID / near-duplicate check)
-- [ ] Face detection + alignment check: what % of images give a usable aligned 112×112 face?
+- [x] Face detection + alignment check: what % of images give a usable aligned 112×112 face?
 - [x] Write split statistics to `results/data_stats.json`
 - [ ] Start Phase 6 collection in parallel (see `phase-6-egyptian-set.md`)
 
@@ -33,3 +33,4 @@
 - **2026-11-30** — FIW downloaded from Kaggle using the `.env` token (global `~/.kaggle` bypassed). Audit of folders, hashes and photo IDs written to `docs/DATA.md`. Kaggle 2019 files quarantined in `data/raw/fiw/_kaggle2019_do_not_use/` (1,717 images identical to the private test set). Official val split not found; decision pending.
 - **2026-11-30** — No official val split found, so val = seeded 80/20 family split of the 786-family pool (`scripts/make_splits.py --seed 42`): train 629 families / 15,607 images, val 157 / 4,473; test = official RFIW private test (4,949 faces, 99,962 pairs). Train/val family and photo overlap = 0 (asserted). Stats in `results/data_stats.json`, family lists in `configs/fiw_splits.json`. Test family-disjointness only checked by exact image hash so far.
 - **2026-11-30** — `notebooks/01_data_exploration.ipynb` added (kept without outputs; face grids are display-only). Findings: all faces are 224×224 crops; 10 pool families (8 train, 2 val) have no images; median 4 images per member and 4 members per family; 2–10% of positive image pairs come from the same source photo and must be filtered. Figures in `results/figures/fiw_*.png`.
+- **2026-11-30** — Alignment check (`scripts/check_alignment.py`, buffalo_l, 1,000 faces per set, seed 42): 100.0% train, 99.9% val, 99.9% test give an aligned 112×112 crop. buffalo_l model pack downloaded to `~/.insightface/models` (also needed in Phase 2).

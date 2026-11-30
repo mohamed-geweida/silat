@@ -89,4 +89,7 @@ Test is the **official** RFIW private test, so test numbers compare with publish
 - Other findings: all faces are 224×224 crops (pool and test); 10 pool families (8 train, 2 val) have empty
   folders; median 4 images per member and 4 members per family; train/val distributions look alike
   (`results/figures/fiw_images_members.png`).
-- Alignment success rate:
+- Alignment success rate (`scripts/check_alignment.py`, insightface `buffalo_l` detector, 64 px padding,
+  score ≥ 0.5, seed 42, 1,000 random faces per set): train 100.0%, val 99.9%, test 99.9%; median detector
+  score 0.84; 0–3 images per 1,000 contain a second face (the most central one is used). ~25 ms/image on CPU.
+  Results in `results/alignment_check.json`.

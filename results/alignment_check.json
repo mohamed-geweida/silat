@@ -1,0 +1,49 @@
+{
+  "config": {
+    "per_set": 1000,
+    "seed": 42,
+    "model": "buffalo_l",
+    "min_score": 0.5,
+    "pad": 64,
+    "det_size": 352
+  },
+  "sets": {
+    "train": {
+      "available": 15607,
+      "sampled": 1000,
+      "aligned": 1000,
+      "unreadable": 0,
+      "rate": 1.0,
+      "multiple_faces": 2,
+      "median_score": 0.839,
+      "failed_examples": [],
+      "seconds": 23.8
+    },
+    "val": {
+      "available": 4473,
+      "sampled": 1000,
+      "aligned": 999,
+      "unreadable": 0,
+      "rate": 0.999,
+      "multiple_faces": 0,
+      "median_score": 0.839,
+      "failed_examples": [
+        "train-faces/F0597/MID2/P10703_face2.jpg"
+      ],
+      "seconds": 26.4
+    },
+    "test": {
+      "available": 4949,
+      "sampled": 1000,
+      "aligned": 999,
+      "unreadable": 0,
+      "rate": 0.999,
+      "multiple_faces": 3,
+      "median_score": 0.84,
+      "failed_examples": [
+        "test-private-faces/test-private-faces/face4533.jpg"
+      ],
+      "seconds": 26.0
+    }
+  }
+}
