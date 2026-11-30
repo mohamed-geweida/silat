@@ -5,7 +5,7 @@ tasks, deliverables and a "done when" checklist.
 
 | # | Phase | Goal | Main deliverable | Est. time | Status |
 |---|---|---|---|---|---|
-| 0 | [Setup](phases/phase-0-setup.md) | Environment, Kaggle API, repo | Working env + `check_kaggle.py` passes | 2–3 days | ⬜ Not started |
+| 0 | [Setup](phases/phase-0-setup.md) | Environment, Kaggle API, repo | Working env + `check_kaggle.py` passes | 2–3 days | 🟡 Nearly done (Kaggle GPU check left) |
 | 1 | [Data](phases/phase-1-data.md) | Download, audit and understand FIW | Data audit notebook + split report | 1 week | ⬜ |
 | 2 | [Baseline](phases/phase-2-baseline.md) | Pretrained face embeddings, no training | Baseline verification results | 1 week | ⬜ |
 | 3 | [Kinship model](phases/phase-3-kinship-model.md) | Train a kinship head on FIW | Trained model + per-relation results | 1.5 weeks | ⬜ |
