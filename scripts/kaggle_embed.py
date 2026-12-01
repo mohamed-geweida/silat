@@ -3,7 +3,7 @@
 The kernel source embeds check_alignment.py and embed_faces.py verbatim, so Kaggle runs the exact same code.
 
 Usage:
-    python scripts/kaggle_embed.py OUT_DIR [--user USERNAME]
+    python scripts/kaggle_embed.py OUT_DIR [--user USERNAME] [--flip]
     kaggle kernels push -p OUT_DIR
     kaggle kernels output USERNAME/silat-embed-faces -p data/embeddings
 """
@@ -38,7 +38,7 @@ n_test = sum(1 for p in (fiw / "test-private-faces" / "test-private-faces").glob
 print("FIW root:", fiw, "pool", n_pool, "test", n_test, flush=True)
 assert (n_pool, n_test) == (20080, 4949), "layout differs from the local data/raw/fiw"
 subprocess.run([sys.executable, str(src / "embed_faces.py"), "--fiw", str(fiw),
-                "--out-dir", "/kaggle/working", "--gpu"], check=True)
+                "--out-dir", "/kaggle/working", "--gpu"] + FLAG, check=True)
 '''
 
 
@@ -46,10 +46,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out_dir", type=Path)
     ap.add_argument("--user", default="geweida")
+    ap.add_argument("--flip", action="store_true", help="flip TTA embeddings (buffalo_l_flip_*.npz)")
     args = ap.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     files = {n: (HERE / n).read_text() for n in ("check_alignment.py", "embed_faces.py")}
-    (args.out_dir / "embed.py").write_text(f"FILES = {files!r}\n" + KERNEL)
+    (args.out_dir / "embed.py").write_text(f"FILES = {files!r}\nFLAG = {['--flip'] * args.flip!r}\n" + KERNEL)
     (args.out_dir / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{args.user}/{SLUG}", "title": SLUG, "code_file": "embed.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,

@@ -10,7 +10,7 @@ Threshold: chosen on val only (max accuracy), applied unchanged to the official 
 Usage:
     python scripts/eval_baseline.py [--model buffalo_l] [--seed 42] [--per-pair 5]
 
-Writes results/phase2_baseline.json and results/figures/phase2_score_dist.png.
+Writes results/phase2_baseline[_tag].json and results/figures/phase2_score_dist.png.
 """
 import argparse
 import json
@@ -71,9 +71,18 @@ def test_pairs():
     return out
 
 
-def scores(emb, pairs):
-    """Cosine similarity; a pair with an undetected face scores 0 (counted in the results)."""
-    s = np.array([float(emb[a][0] @ emb[b][0]) for a, b in pairs])
+def cohort_mu(E, C, ks, chunk=2000):
+    """Adaptive s-norm statistic: {k: mean of the top-k cosines of each row of E against cohort C}."""
+    top = np.empty((len(E), max(ks)), np.float32)
+    for i in range(0, len(E), chunk):
+        top[i:i + chunk] = -np.sort(-np.partition(-(E[i:i + chunk] @ C.T), max(ks) - 1, axis=1)[:, :max(ks)], axis=1)
+    return {k: top[:, :k].mean(1) for k in ks}
+
+
+def scores(emb, pairs, mu=None):
+    """Cosine similarity (minus the s-norm cohort offset 0.5*(mu_a+mu_b) if mu {path: value} is given);
+    a pair with an undetected face scores 0 (counted in the results)."""
+    s = np.array([float(emb[a][0] @ emb[b][0]) - (0.5 * (mu[a] + mu[b]) if mu else 0.0) for a, b in pairs])
     missing = sum(1 for a, b in pairs if not (emb[a][1] and emb[b][1]))
     return s, missing
 
@@ -89,24 +98,32 @@ def main():
     ap.add_argument("--model", default="buffalo_l")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--per-pair", type=int, default=5)
+    ap.add_argument("--snorm-k", type=int, default=0, help="adaptive s-norm against train-family faces, top-k (0 = off)")
     args = ap.parse_args()
     rng = random.Random(args.seed)
 
     pool, test = load(args.model, "pool"), load(args.model, "test")
     val_fams = set(json.loads((ROOT / "configs" / "fiw_splits.json").read_text())["val"])
     V, T = val_pairs(pool, val_fams, args.per_pair, rng), test_pairs()
+    mu_p = mu_t = None
+    if args.snorm_k:
+        tr = set(json.loads((ROOT / "configs" / "fiw_splits.json").read_text())["train"])
+        C = np.stack([e for p, (e, o) in pool.items() if o and p.split("/")[1] in tr])
+        mu = lambda D: dict(zip(D, cohort_mu(np.stack([e for e, _ in D.values()]), C, [args.snorm_k])[args.snorm_k]))
+        mu_p, mu_t = mu(pool), mu(test)
+    tag = f"_{args.model}" * (args.model != "buffalo_l") + f"_snorm{args.snorm_k}" * bool(args.snorm_k)
 
-    val_s = {r: scores(pool, V[r][0])[0] for r in RELATIONS}
+    val_s = {r: scores(pool, V[r][0], mu_p)[0] for r in RELATIONS}
     val_y = {r: np.array(V[r][1]) for r in RELATIONS}
     t_global = best_threshold(np.concatenate(list(val_s.values())), np.concatenate(list(val_y.values())))
     t_rel = {r: best_threshold(val_s[r], val_y[r]) for r in RELATIONS}
 
-    res = {"config": vars(args) | {"score": "cosine", "threshold_global": t_global, "threshold_per_relation": t_rel},
+    res = {"config": vars(args) | {"score": "cosine" + (f" - s-norm top-{args.snorm_k}" if args.snorm_k else ""), "threshold_global": t_global, "threshold_per_relation": t_rel},
            "random_baseline_accuracy": 0.5, "val": {}, "test": {}}
     all_s, all_y, test_s = [], [], {}
     for r in RELATIONS:
         vs, vy = val_s[r], val_y[r]
-        ts, missing = scores(test, T[r][0])
+        ts, missing = scores(test, T[r][0], mu_t)
         ty = np.array(T[r][1])
         test_s[r] = (ts, ty)
         all_s.append(ts); all_y.append(ty)
@@ -120,7 +137,7 @@ def main():
     res["test"]["all"] = {"pairs": len(y), "acc": round(((s >= t_global) == y).mean(), 4),
                           "auc": round(roc_auc_score(y, s), 4),
                           "mean_acc_over_relations": round(np.mean([res["test"][r]["acc"] for r in RELATIONS]), 4)}
-    (ROOT / "results" / "phase2_baseline.json").write_text(json.dumps(res, indent=2))
+    (ROOT / "results" / f"phase2_baseline{tag}.json").write_text(json.dumps(res, indent=2))
 
     fig, axes = plt.subplots(3, 4, figsize=(14, 9), sharex=True)
     for ax, r in zip(axes.flat, RELATIONS):
@@ -133,7 +150,7 @@ def main():
     axes.flat[0].legend()
     fig.suptitle(f"Test cosine similarity, {args.model} (dashed = val threshold {t_global:.3f})")
     fig.tight_layout()
-    fig.savefig(ROOT / "results" / "figures" / "phase2_score_dist.png", dpi=110)
+    fig.savefig(ROOT / "results" / "figures" / f"phase2_score_dist{tag}.png", dpi=110)
 
     print(f"global threshold (val): {t_global:.4f}")
     print(f"{'rel':6} {'val acc':>8} {'test acc':>9} {'test acc*':>10} {'test AUC':>9} {'pairs':>7}")

@@ -1,6 +1,6 @@
 # Silat — Project Plan
 
-The project is split into 8 phases. Each phase has its own file in `docs/phases/` with goals,
+The project is split into 9 phases. Each phase has its own file in `docs/phases/` with goals,
 tasks, deliverables and a "done when" checklist.
 
 | # | Phase | Goal | Main deliverable | Est. time | Status |
@@ -13,6 +13,7 @@ tasks, deliverables and a "done when" checklist.
 | 5 | [Multi-evidence fusion](phases/phase-5-fusion.md) | Add childhood photo + age-matched photos, fuse scores | Fusion results + ablation chart | 1.5 weeks | ✅ Done (FIW proxy; age datasets pending) |
 | 6 | [Egyptian test set](phases/phase-6-egyptian-set.md) | Collect consented families, evaluate | Egyptian results vs FIW | 2 weeks (start collecting early!) | 🟡 Kit + eval script ready; collection pending |
 | 7 | [Report & demo](phases/phase-7-report.md) | Analysis, demo, write-up, slides | Final report + demo | 1.5 weeks | 🟡 Drafts, demo, summary done; Egypt results + slides pending |
+| 8 | [Accuracy improvements](phases/phase-8-improvements.md) | Raise accuracy without new data | `results/phase8_*.json` | ~1 week | 🟡 Stage A done (flip TTA + learned family score kept, s-norm dropped); Stages B–C pending |
 
 Total: roughly 10–12 weeks. Phase 6 **collection** should start in parallel with Phase 1,
 because finding families and getting consent takes the longest.

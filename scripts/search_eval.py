@@ -54,8 +54,8 @@ def load_roles():
     return parents, sibs, gender
 
 
-def scorers():
-    d = np.load(ROOT / "data" / "embeddings" / "buffalo_l_pool.npz")
+def scorers(model="buffalo_l"):
+    d = np.load(ROOT / "data" / "embeddings" / f"{model}_pool.npz")
     E = d["emb"]
     W = torch.load(ROOT / "data" / "models" / "metric_id.pt")["state_dict"]["proj.weight"].numpy()
     P = E @ W.T
@@ -122,13 +122,14 @@ def usable_probes(F, probes, strict):
     return [c for c in probes if F.images(F.relatives(c, 0)[0], 0, banned_photos(F, c, strict))]
 
 
-def search(F, X, probes, rel_agg, photo_agg, strict, rungs=range(5)):
-    """Returns ({rung: metrics}, {rung: (ranks, gallery sizes)}). X = embeddings for the scorer."""
+def search(F, X, probes, rel_agg, photo_agg, strict, rungs=range(5), mu=None):
+    """Returns ({rung: metrics}, {rung: (ranks, gallery sizes)}). X = embeddings for the scorer.
+    mu = per-face s-norm offsets (eval_baseline.cohort_mu); the probe's own term is constant per probe, so dropped."""
     ranks, sizes = defaultdict(list), defaultdict(list)
     for c in probes:
         pi = F.imgs[c][F.probe_photo[c]][0]
         banned = banned_photos(F, c, strict)
-        s = X @ X[pi]
+        s = X @ X[pi] - (0.5 * mu if mu is not None else 0)
         for r in rungs:
             fams = [f for f in F.declared if r < 4 or F.gender[F.declared[f] if f != fam_of(c) else c] == F.gender[c]]
             sc = {f: F.family_score(s, c if f == fam_of(c) else F.declared[f], min(r, 3), banned, rel_agg, photo_agg)

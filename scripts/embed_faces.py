@@ -8,7 +8,7 @@ Writes data/embeddings/<model>_<set>.npz (git-ignored) with:
     ok     bool, face found              det  detector score
 
 Usage:
-    python scripts/embed_faces.py [--model buffalo_l] [--sets pool test] [--force]
+    python scripts/embed_faces.py [--model buffalo_l] [--sets pool test] [--force] [--flip]
     on Kaggle GPU: --fiw /kaggle/input/... --out-dir /kaggle/working --gpu  (see scripts/kaggle_embed.py)
 """
 import argparse
@@ -33,6 +33,8 @@ def main():
     ap.add_argument("--fiw", type=Path, default=FIW, help="folder holding train-faces/ and test-private-faces/")
     ap.add_argument("--out-dir", type=Path, default=ROOT / "data" / "embeddings")
     ap.add_argument("--gpu", action="store_true")
+    ap.add_argument("--flip", action="store_true", help="flip test-time augmentation: average crop + mirrored crop; "
+                    "writes <model>_flip_<set>.npz")
     args = ap.parse_args()
 
     fiw = args.fiw
@@ -55,7 +57,7 @@ def main():
             assert m.session.get_providers()[0] == "CUDAExecutionProvider", m.session.get_providers()
 
     for name in args.sets:
-        out = out_dir / f"{args.model}_{name}.npz"
+        out = out_dir / f"{args.model}{'_flip' if args.flip else ''}_{name}.npz"
         if out.exists() and not args.force:
             print(f"{out.name} exists, skipping (use --force to redo)")
             continue
@@ -68,7 +70,10 @@ def main():
 
         def flush():
             if crops:
-                f = rec.get_feat(crops)
+                f = rec.get_feat(crops + [c[:, ::-1].copy() for c in crops] if args.flip else crops)
+                f = f / np.linalg.norm(f, axis=1, keepdims=True)
+                if args.flip:  # average the crop and its mirror, then re-normalise
+                    f = f[:len(crops)] + f[len(crops):]
                 emb[idx] = f / np.linalg.norm(f, axis=1, keepdims=True)
                 crops.clear(); idx.clear()
 
