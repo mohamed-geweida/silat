@@ -67,6 +67,40 @@ Childhood photo available for 50.0% of families; weight 0.25 chosen on train fam
 
 Ranker `logistic regression`: at 20.0% coverage (most confident probes) top-1 = 97.7%; at 50.0% top-1 = 97.3%; at 100% top-1 = 82.3%.
 
+## Phase 8: accuracy improvements (flip TTA, learned family score, fine-tuned encoder)
+
+Sections above use the frozen encoder (Phases 2-6); this section is the newer system.
+
+| Relation | Phase 2 cosine | + flip TTA | Fine-tuned |
+|---|---|---|---|
+| fd | 69.5% | 69.5% | 80.2% |
+| fs | 72.9% | 73.0% | 81.6% |
+| md | 75.9% | 76.3% | 83.0% |
+| ms | 74.5% | 74.9% | 83.4% |
+| bb | 87.3% | 87.6% | 87.3% |
+| ss | 82.1% | 82.6% | 85.9% |
+| sibs | 74.6% | 75.1% | 79.4% |
+| gfgd | 58.7% | 58.1% | 66.1% |
+| gfgs | 62.7% | 62.8% | 65.0% |
+| gmgd | 64.5% | 64.2% | 69.3% |
+| gmgs | 66.9% | 67.1% | 74.5% |
+| **all** | **75.8%** (AUC 0.8388) | **76.1%** (AUC 0.8421) | **82.3%** (AUC 0.905) |
+
+- Fine-tuned val AUC 0.8084 -> 0.9063 (gain 95% CI [0.0871, 0.1115]). Test accuracy above 80%: leakage check 79 flagged faces, accuracy without them 82.2%.
+- s-norm dropped (val gain CI [-0.0071, -0.0005]).
+
+Search, val families, rung 5 (all evidence + gender filter):
+
+| Scorer | top-1 | top-5 | top-10 | mAP |
+|---|---|---|---|---|
+| Phase 4 cosine | 0.700 | 0.895 | 0.946 | 0.786 |
+| buffalo_l_flip/cosine | 0.709 | 0.900 | 0.941 | 0.800 |
+| buffalo_l_flip/learned_family_score | 0.818 | 0.946 | 0.959 | 0.877 |
+| buffalo_l_ft/cosine | 0.795 | 0.932 | 0.977 | 0.861 |
+| buffalo_l_ft/learned_family_score | 0.818 | 0.955 | 0.982 | 0.876 |
+
+Search has no held-out set (gallery = val families); Phases 4-5 numbers above were not re-run on the fine-tuned encoder.
+
 ## RQ7: Egyptian families
 
 Pending: volunteer collection (consent kit in `docs/egyptian/`). The evaluation script is ready and was tested on a FIW dry run.

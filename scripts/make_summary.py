@@ -73,6 +73,30 @@ def main():
     else:
         L += ["## RQ4–RQ5", "", "Pending (`scripts/fusion_eval.py`).", ""]
 
+    a8, b8 = load("phase8_stageA.json"), load("phase8_stageB.json")
+    if a8 and b8:
+        tv, fa = b8["test_verification"], a8["final_verification_test"]
+        L += ["## Phase 8: accuracy improvements (flip TTA, learned family score, fine-tuned encoder)", "",
+              "Sections above use the frozen encoder (Phases 2-6); this section is the newer system.", "",
+              "| Relation | Phase 2 cosine | + flip TTA | Fine-tuned |", "|---|---|---|---|"]
+        for r in RELATIONS:
+            L.append(f"| {r} | {pct(fa['baseline_per_relation_acc'][r])} | {pct(fa['per_relation'][r]['acc'])} | {pct(tv['per_relation'][r]['acc'])} |")
+        L += [f"| **all** | **{pct(fa['baseline_test_acc'])}** (AUC {fa['baseline_test_auc']}) | **{pct(fa['test_acc'])}** (AUC {fa['test_auc']}) | "
+              f"**{pct(tv['acc'])}** (AUC {tv['auc']}) |", "",
+              f"- Fine-tuned val AUC {b8['verification_val']['auc_stageA_flip']} -> {b8['verification_val']['auc_finetuned']} "
+              f"(gain 95% CI {b8['verification_val']['gain_95ci']}). Test accuracy above 80%: leakage check "
+              f"{tv['leakage_check']['flagged_test_faces']} flagged faces, accuracy without them {pct(tv['leakage_check']['acc_without_flagged_faces'])}.",
+              f"- s-norm dropped (val gain CI {a8['decisions']['snorm_verification']['gain_95ci']}).", "",
+              "Search, val families, rung 5 (all evidence + gender filter):", "",
+              "| Scorer | top-1 | top-5 | top-10 | mAP |", "|---|---|---|---|---|"]
+        rung = "5 + gender filter"
+        base = p4["search"]["cosine"][rung]
+        L.append(f"| Phase 4 cosine | {base['top1']:.3f} | {base['top5']:.3f} | {base['top10']:.3f} | {base['mAP']:.3f} |")
+        for n, v in b8["search_val_families"].items():
+            v = v[rung]
+            L.append(f"| {n} | {v['top1']:.3f} | {v['top5']:.3f} | {v['top10']:.3f} | {v['mAP']:.3f} |")
+        L += ["", "Search has no held-out set (gallery = val families); Phases 4-5 numbers above were not re-run on the fine-tuned encoder.", ""]
+
     L += ["## RQ7: Egyptian families", ""]
     if p6 and not p6.get("dry_run"):
         L.append(f"{p6['families']} families. See `results/phase6_egyptian.json`.")
