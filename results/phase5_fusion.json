@@ -1,0 +1,381 @@
+{
+  "note": "FIW proxy: ages are model estimates; childhood photo = youngest-looking other photo of the child",
+  "seed": 42,
+  "scorer": "buffalo_l cosine (frozen)",
+  "strict_photos": true,
+  "rq4_age_matched": {
+    "pairs": 590,
+    "positives": 295,
+    "families": 78,
+    "auc_age_matched": 0.8203,
+    "auc_age_mismatched": 0.8086,
+    "auc_gain_95ci": [
+      -0.0211,
+      0.0446
+    ],
+    "median_est_age_gap_matched": 3.0,
+    "median_est_age_gap_mismatched": 27.0
+  },
+  "age_gap_curves": {
+    "kinship_child_parent": {
+      "0-10": {
+        "pairs": 29365,
+        "positives": 21286,
+        "auc": 0.8071
+      },
+      "10-20": {
+        "pairs": 22584,
+        "positives": 16895,
+        "auc": 0.8054
+      },
+      "20-30": {
+        "pairs": 15801,
+        "positives": 12093,
+        "auc": 0.7883
+      },
+      "30-40": {
+        "pairs": 9174,
+        "positives": 7113,
+        "auc": 0.8004
+      },
+      "40-100": {
+        "pairs": 4852,
+        "positives": 3507,
+        "auc": 0.7604
+      }
+    },
+    "face_matching_same_person": {
+      "0-10": {
+        "pairs": 22096,
+        "positives": 12635,
+        "auc": 0.9684
+      },
+      "10-20": {
+        "pairs": 13977,
+        "positives": 7039,
+        "auc": 0.9576
+      },
+      "20-30": {
+        "pairs": 7735,
+        "positives": 3122,
+        "auc": 0.9437
+      },
+      "30-40": {
+        "pairs": 4263,
+        "positives": 1706,
+        "auc": 0.9333
+      },
+      "40-100": {
+        "pairs": 2111,
+        "positives": 589,
+        "auc": 0.9374
+      }
+    }
+  },
+  "rq5_fusion": {
+    "photo_share": 0.5,
+    "weighted_sum_tune_mAP": {
+      "0": 0.6797003721361957,
+      "0.25": 0.7010372140041098,
+      "0.5": 0.6117154122451939,
+      "1": 0.47729649147741576,
+      "2": 0.4159378858697916,
+      "4": 0.39944236077310685,
+      "8": 0.3926508626799174
+    },
+    "weight_chosen": 0.25,
+    "lr_coef [kin, photo, available]": [
+      45.173,
+      17.337,
+      -3.21
+    ],
+    "test_probes": 220,
+    "true_family_has_photo": 80,
+    "est_age_gap_probe_vs_childhood_photo": {
+      "median": 12.5,
+      "p90": 24.300000000000026
+    },
+    "all_probes": {
+      "kinship only": {
+        "probes": 220,
+        "gallery_mean": 43.0,
+        "top1": 0.7,
+        "top5": 0.8955,
+        "top10": 0.9455,
+        "mAP": 0.7858,
+        "search_auc": 0.9572,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1167,
+          "top10": 0.2334,
+          "mAP": 0.1014
+        }
+      },
+      "childhood photo only": {
+        "probes": 220,
+        "gallery_mean": 43.0,
+        "top1": 0.3182,
+        "top5": 0.3318,
+        "top10": 0.3545,
+        "mAP": 0.3572,
+        "search_auc": 0.6827,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1167,
+          "top10": 0.2334,
+          "mAP": 0.1014
+        }
+      },
+      "weighted sum (w=0.25)": {
+        "probes": 220,
+        "gallery_mean": 43.0,
+        "top1": 0.7318,
+        "top5": 0.8955,
+        "top10": 0.95,
+        "mAP": 0.8041,
+        "search_auc": 0.9585,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1167,
+          "top10": 0.2334,
+          "mAP": 0.1014
+        }
+      },
+      "logistic regression": {
+        "probes": 220,
+        "gallery_mean": 43.0,
+        "top1": 0.8227,
+        "top5": 0.9136,
+        "top10": 0.9636,
+        "mAP": 0.8668,
+        "search_auc": 0.9744,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1167,
+          "top10": 0.2334,
+          "mAP": 0.1014
+        }
+      }
+    },
+    "probes_with_photo": {
+      "kinship only": {
+        "probes": 80,
+        "gallery_mean": 42.8,
+        "top1": 0.725,
+        "top5": 0.925,
+        "top10": 0.9625,
+        "mAP": 0.8123,
+        "search_auc": 0.9696,
+        "chance": {
+          "top1": 0.0235,
+          "top5": 0.1173,
+          "top10": 0.2345,
+          "mAP": 0.1018
+        }
+      },
+      "childhood photo only": {
+        "probes": 80,
+        "gallery_mean": 42.8,
+        "top1": 0.875,
+        "top5": 0.9125,
+        "top10": 0.975,
+        "mAP": 0.9007,
+        "search_auc": 0.9808,
+        "chance": {
+          "top1": 0.0235,
+          "top5": 0.1173,
+          "top10": 0.2345,
+          "mAP": 0.1018
+        }
+      },
+      "weighted sum (w=0.25)": {
+        "probes": 80,
+        "gallery_mean": 42.8,
+        "top1": 0.975,
+        "top5": 0.9875,
+        "top10": 0.9875,
+        "mAP": 0.9799,
+        "search_auc": 0.9948,
+        "chance": {
+          "top1": 0.0235,
+          "top5": 0.1173,
+          "top10": 0.2345,
+          "mAP": 0.1018
+        }
+      },
+      "logistic regression": {
+        "probes": 80,
+        "gallery_mean": 42.8,
+        "top1": 0.925,
+        "top5": 0.9375,
+        "top10": 0.9875,
+        "mAP": 0.9358,
+        "search_auc": 0.9831,
+        "chance": {
+          "top1": 0.0235,
+          "top5": 0.1173,
+          "top10": 0.2345,
+          "mAP": 0.1018
+        }
+      }
+    },
+    "probes_without_photo": {
+      "kinship only": {
+        "probes": 140,
+        "gallery_mean": 43.1,
+        "top1": 0.6857,
+        "top5": 0.8786,
+        "top10": 0.9357,
+        "mAP": 0.7707,
+        "search_auc": 0.9501,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1164,
+          "top10": 0.2327,
+          "mAP": 0.1012
+        }
+      },
+      "childhood photo only": {
+        "probes": 140,
+        "gallery_mean": 43.1,
+        "top1": 0.0,
+        "top5": 0.0,
+        "top10": 0.0,
+        "mAP": 0.0466,
+        "search_auc": 0.5125,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1164,
+          "top10": 0.2327,
+          "mAP": 0.1012
+        }
+      },
+      "weighted sum (w=0.25)": {
+        "probes": 140,
+        "gallery_mean": 43.1,
+        "top1": 0.5929,
+        "top5": 0.8429,
+        "top10": 0.9286,
+        "mAP": 0.7036,
+        "search_auc": 0.9378,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1164,
+          "top10": 0.2327,
+          "mAP": 0.1012
+        }
+      },
+      "logistic regression": {
+        "probes": 140,
+        "gallery_mean": 43.1,
+        "top1": 0.7643,
+        "top5": 0.9,
+        "top10": 0.95,
+        "mAP": 0.8273,
+        "search_auc": 0.9695,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1164,
+          "top10": 0.2327,
+          "mAP": 0.1012
+        }
+      }
+    },
+    "mAP_gain_over_kinship_95ci": {
+      "childhood photo only": [
+        -0.5287,
+        -0.3154
+      ],
+      "weighted sum (w=0.25)": [
+        -0.0261,
+        0.0671
+      ],
+      "logistic regression": [
+        0.0453,
+        0.1196
+      ]
+    }
+  },
+  "coverage": {
+    "ranker": "logistic regression",
+    "chosen_on": "train families mAP",
+    "curve": {
+      "kinship only": {
+        "coverage": [
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          1.0
+        ],
+        "top1": [
+          0.9545,
+          0.9773,
+          0.9848,
+          0.9659,
+          0.9545,
+          0.8939,
+          0.8442,
+          0.8068,
+          0.7323,
+          0.7
+        ],
+        "top10": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.9924,
+          0.9935,
+          0.9773,
+          0.9545,
+          0.9455
+        ]
+      },
+      "logistic regression": {
+        "coverage": [
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          1.0
+        ],
+        "top1": [
+          0.9545,
+          0.9773,
+          0.9697,
+          0.9773,
+          0.9727,
+          0.9697,
+          0.961,
+          0.9261,
+          0.8737,
+          0.8227
+        ],
+        "top10": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.9935,
+          0.9943,
+          0.9848,
+          0.9636
+        ]
+      }
+    }
+  }
+}

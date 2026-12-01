@@ -10,7 +10,7 @@ tasks, deliverables and a "done when" checklist.
 | 2 | [Baseline](phases/phase-2-baseline.md) | Pretrained face embeddings, no training | Baseline verification results | 1 week | ✅ Done |
 | 3 | [Kinship model](phases/phase-3-kinship-model.md) | Train a kinship head on FIW | Trained model + per-relation results | 1.5 weeks | 🟡 Trained (KinFaceW-I test pending) |
 | 4 | [Tri-subject & search](phases/phase-4-search.md) | Both parents, siblings, top-k search, filters | Search results (top-k, mAP) | 1.5 weeks | ✅ Done (own protocol) |
-| 5 | [Multi-evidence fusion](phases/phase-5-fusion.md) | Add childhood photo + age-matched photos, fuse scores | Fusion results + ablation chart | 1.5 weeks | ⬜ |
+| 5 | [Multi-evidence fusion](phases/phase-5-fusion.md) | Add childhood photo + age-matched photos, fuse scores | Fusion results + ablation chart | 1.5 weeks | ✅ Done (FIW proxy; age datasets pending) |
 | 6 | [Egyptian test set](phases/phase-6-egyptian-set.md) | Collect consented families, evaluate | Egyptian results vs FIW | 2 weeks (start collecting early!) | ⬜ |
 | 7 | [Report & demo](phases/phase-7-report.md) | Analysis, demo, write-up, slides | Final report + demo | 1.5 weeks | ⬜ |
 

@@ -26,15 +26,22 @@ FIW = ROOT / "data" / "raw" / "fiw"
 PAD = 64  # pixels of border added around each 224x224 crop
 
 
-def best_face(app, img, min_score):
-    """Return (aligned 112x112 crop or None, number of faces, best score)."""
+def central_face(app, img, min_score):
+    """Return (most central face object or None, padded image, number of faces)."""
     padded = cv2.copyMakeBorder(img, PAD, PAD, PAD, PAD, cv2.BORDER_CONSTANT, value=0)
     faces = [f for f in app.get(padded) if f.det_score >= min_score]
     if not faces:
-        return None, 0, 0.0
+        return None, padded, 0
     centre = np.array(padded.shape[1::-1]) / 2
-    f = min(faces, key=lambda f: np.linalg.norm((f.bbox[:2] + f.bbox[2:]) / 2 - centre))
-    return norm_crop(padded, f.kps, image_size=112), len(faces), float(f.det_score)
+    return min(faces, key=lambda f: np.linalg.norm((f.bbox[:2] + f.bbox[2:]) / 2 - centre)), padded, len(faces)
+
+
+def best_face(app, img, min_score):
+    """Return (aligned 112x112 crop or None, number of faces, best score)."""
+    f, padded, n = central_face(app, img, min_score)
+    if f is None:
+        return None, 0, 0.0
+    return norm_crop(padded, f.kps, image_size=112), n, float(f.det_score)
 
 
 def main():
