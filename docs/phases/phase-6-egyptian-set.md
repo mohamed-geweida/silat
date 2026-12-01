@@ -17,11 +17,11 @@
 ## Protocol
 
 - [ ] Get approval from your supervisor (and ethics committee if your university requires it)
-- [ ] Prepare a one-page consent form in Arabic and English (see `docs/ETHICS.md`); every adult signs, parents sign for minors
+- [x] Prepare a one-page consent form in Arabic and English (see `docs/ETHICS.md`); every adult signs, parents sign for minors — draft in `docs/egyptian/CONSENT_FORM.md`, needs supervisor review
 - [ ] Prefer adult volunteers (university students + their parents/siblings)
 - [ ] Collect via a private channel; never post photos publicly
 - [ ] Store only in `data/egyptian/` (git-ignored), with IDs instead of names
-- [ ] Record metadata in `data/egyptian/metadata.csv` (family_id, person_id, role, approx_age, photo_id)
+- [ ] Record metadata in `data/egyptian/metadata.csv` (family_id, person_id, role, approx_age, photo_id) — schema + template in `docs/egyptian/`
 - [ ] Note special conditions: hijab, glasses, old/damaged prints, photo of a photo
 
 ## Evaluation
@@ -41,3 +41,22 @@
 - [ ] Delete all volunteer photos and embeddings, and tell volunteers it is done
 
 ## Log
+
+- 2026-12-01 — Prepared (no volunteer data exists yet; collection, consent and supervisor approval are the
+  student's tasks):
+  - `docs/egyptian/CONSENT_FORM.md` — bilingual (Arabic/English) consent form covering every item of the
+    `docs/ETHICS.md` checklist; draft, review with the supervisor before use.
+  - `docs/egyptian/COLLECTION_GUIDE.md` + `metadata_template.csv` — what to collect, folder layout, CSV schema
+    (adds `gender`, `source_photo`, `childhood`, `conditions` to the planned columns).
+  - `scripts/eval_egyptian.py` — test-only evaluation with every choice fixed on FIW: buffalo_l + same alignment,
+    cosine kinship, Phase 2 threshold, Phase 4 family score, Phase 5 logistic-regression fusion weights, strict
+    photo rule. Reports verification (parent/sibling AUC, balanced accuracy at the FIW threshold), the search
+    ladder 1–6 with chance, and top-10 by condition tag (hijab, print, …). Embeddings cached inside
+    `data/egyptian/` so deleting that folder deletes everything.
+- 2026-12-01 — Pipeline test only (not a result): `scripts/make_egyptian_dryrun.py` formats the 85 FIW val
+  families as an Egyptian `metadata.csv` (youngest-looking photo of the probe as its childhood photo); the script
+  runs end to end (~8 min CPU, then cached): parent AUC 0.83, sibling AUC 0.88; ladder top-10 0.51 → 0.66 → 0.79 →
+  0.79 → 0.85 → 0.89 with the childhood photo (top-1 0.84). Not comparable with Phase 4 (no `usable_probes` filter,
+  probes may include photos of any age).
+- Still to do (student): supervisor/ethics approval, recruit 20–30 families, signed forms, collect into
+  `data/egyptian/`, run `python scripts/eval_egyptian.py`, then delete everything after grading.
