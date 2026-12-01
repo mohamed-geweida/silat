@@ -12,3 +12,4 @@ insightface
 onnxruntime
 pyyaml
 jupyter
+gradio

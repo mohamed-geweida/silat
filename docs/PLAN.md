@@ -12,7 +12,7 @@ tasks, deliverables and a "done when" checklist.
 | 4 | [Tri-subject & search](phases/phase-4-search.md) | Both parents, siblings, top-k search, filters | Search results (top-k, mAP) | 1.5 weeks | ✅ Done (own protocol) |
 | 5 | [Multi-evidence fusion](phases/phase-5-fusion.md) | Add childhood photo + age-matched photos, fuse scores | Fusion results + ablation chart | 1.5 weeks | ✅ Done (FIW proxy; age datasets pending) |
 | 6 | [Egyptian test set](phases/phase-6-egyptian-set.md) | Collect consented families, evaluate | Egyptian results vs FIW | 2 weeks (start collecting early!) | 🟡 Kit + eval script ready; collection pending |
-| 7 | [Report & demo](phases/phase-7-report.md) | Analysis, demo, write-up, slides | Final report + demo | 1.5 weeks | ⬜ |
+| 7 | [Report & demo](phases/phase-7-report.md) | Analysis, demo, write-up, slides | Final report + demo | 1.5 weeks | 🟡 Drafts, demo, summary done; Egypt results + slides pending |
 
 Total: roughly 10–12 weeks. Phase 6 **collection** should start in parallel with Phase 1,
 because finding families and getting consent takes the longest.
