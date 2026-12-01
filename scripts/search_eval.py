@@ -116,6 +116,12 @@ def summarise(rk, n):
                        "mAP": round(float(np.mean([np.sum(1 / np.arange(1, m + 1)) / m for m in n])), 4)}}
 
 
+def usable_probes(F, probes, strict):
+    """Probes whose own family keeps evidence at rung 1 after the photo rule (so every rung has evidence).
+    Without this, a family left with no usable photo ranks last for reasons unrelated to the model."""
+    return [c for c in probes if F.images(F.relatives(c, 0)[0], 0, banned_photos(F, c, strict))]
+
+
 def search(F, X, probes, rel_agg, photo_agg, strict, rungs=range(5)):
     """Returns ({rung: metrics}, {rung: (ranks, gallery sizes)}). X = embeddings for the scorer."""
     ranks, sizes = defaultdict(list), defaultdict(list)
@@ -218,7 +224,8 @@ def main():
     assert not {fam_of(c) for c in tune.eligible} & {fam_of(c) for c in test.eligible}
 
     # 1) Aggregation choice on train families, cosine only, rung 4 (all evidence, no filter), by mAP
-    tprobes = random.Random(args.seed).sample(tune.eligible, min(args.tune_probes, len(tune.eligible)))
+    tprobes = usable_probes(tune, random.Random(args.seed).sample(tune.eligible, min(args.tune_probes, len(tune.eligible))), args.strict)
+    probes = usable_probes(test, test.eligible, args.strict)
     choice = {f"{ra}/{pa}": search(tune, X["cosine"], tprobes, ra, pa, args.strict, rungs=[3])[0][RUNGS[3]]["mAP"]
               for ra in AGG for pa in AGG}
     rel_agg, photo_agg = max(choice, key=choice.get).split("/")
@@ -230,7 +237,8 @@ def main():
 
     res = {"protocol": "our FIW search protocol (docs/DATA.md); test = val families, tune = train families",
            "seed": args.seed, "strict_photos": args.strict, "aggregation": {"relatives": rel_agg, "photos": photo_agg, "tune_mAP": choice},
-           "test_families_in_gallery": len(test.declared), "test_probes": len(test.eligible),
+           "test_families_in_gallery": len(test.declared), "test_probes": len(probes),
+           "test_probes_dropped_no_usable_evidence": len(test.eligible) - len(probes),
            "tri_subject": {}, "search": {}, "face_level_retrieval": {}}
     raws = {}
     y = t_test[:, 3]
@@ -241,9 +249,9 @@ def main():
                                     "auc_mother_only": round(roc_auc_score(y, m), 4)}
         if name == "cosine":
             res["tri_subject"][name] |= {"threshold_from_train": round(thr, 4), "acc": round(float(((s >= thr) == y).mean()), 4)}
-        res["search"][name], raw = search(test, E, test.eligible, rel_agg, photo_agg, args.strict)
+        res["search"][name], raw = search(test, E, probes, rel_agg, photo_agg, args.strict)
         raws.update({f"{name} | {RUNGS[r]}": raw[r][0] for r in raw})
-        res["face_level_retrieval"][name] = face_level_map(test, E, test.eligible, args.strict)
+        res["face_level_retrieval"][name] = face_level_map(test, E, probes, args.strict)
         print(name, json.dumps(res["tri_subject"][name]), flush=True)
         for r, v in res["search"][name].items():
             print(f"  {r:20} top1 {v['top1']:.3f} top5 {v['top5']:.3f} top10 {v['top10']:.3f} mAP {v['mAP']:.3f}"
@@ -256,7 +264,7 @@ def main():
             pairs[(f"{name} | {RUNGS[r - 1]}", f"{name} | {RUNGS[r]}")] = None
     for r in RUNGS:
         pairs[(f"cosine | {r}", f"metric_id | {r}")] = None
-    fams = np.array([fam_of(c) for c in test.eligible])
+    fams = np.array([fam_of(c) for c in probes])
     res["bootstrap_95ci"] = {"n": 1000, "unit": "probe family", **bootstrap(raws | pairs, fams, 1000, args.seed)}
     print("face-level retrieval (literature-style):", res["face_level_retrieval"])
     for k, v in res["bootstrap_95ci"].items():
@@ -275,7 +283,7 @@ def main():
             [res["search"]["cosine"][RUNGS[-1]]["chance"]["top10"]], where="post", color="k", ls="--", label="random chance")
     ax.set_xticks(range(5), RUNGS, fontsize=8)
     ax.set_ylabel("top-10 accuracy"); ax.set_ylim(0, 1); ax.legend(fontsize=8)
-    ax.set_title(f"Family search on {len(test.declared)} val families, {len(test.eligible)} probes (candidates to check)")
+    ax.set_title(f"Family search on {len(test.declared)} val families, {len(probes)} probes (candidates to check)")
     fig.tight_layout()
     fig.savefig(ROOT / "results" / "figures" / f"phase4_ladder{tag}.png", dpi=110)
 

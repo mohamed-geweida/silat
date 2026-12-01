@@ -1,0 +1,6 @@
+family_id,person_id,role,gender,photo_file,source_photo,approx_age,childhood,conditions
+EG01,EG01-P1,father,M,photos/EG01/EG01-P1_01.jpg,EG01-S01,52,0,glasses
+EG01,EG01-P2,mother,F,photos/EG01/EG01-P2_01.jpg,EG01-S02,48,0,hijab
+EG01,EG01-P3,probe,F,photos/EG01/EG01-P3_01.jpg,EG01-S03,22,0,hijab
+EG01,EG01-P3,probe,F,photos/EG01/EG01-P3_02.jpg,EG01-S04,6,1,print
+EG01,EG01-P4,sibling,M,photos/EG01/EG01-P4_01.jpg,EG01-S05,19,0,
