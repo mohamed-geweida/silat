@@ -9,6 +9,7 @@ Usage:
     python scripts/demo_app.py            # opens http://127.0.0.1:7860
 """
 import json
+import random
 from collections import defaultdict
 
 import cv2
@@ -35,19 +36,37 @@ def build():
             imgs[f"{fam}/{mid}"].append((i, name.split("_")[0]))
     parents, sibs, gender = load_roles()
     F = Families(set(split["val"]), imgs, parents, sibs, gender, 42)
-    gallery = {}
+    gallery, samples = {}, []
     for f, child in sorted(F.declared.items()):
         rels = F.relatives(child, 2)  # parents + siblings
+        rel_photos = {ph for m in rels for _, ph in imgs[m]}
+        # try-it samples: the declared child's photos that share no source photo with its relatives (strict rule)
+        samples += [(str(FIW / d["paths"][i]), f, gender[child]) for i, ph in imgs[child] if ph not in rel_photos]
         gallery[f] = {"child_gender": gender[child],
                       "relatives": [(m, [i for i, _ in imgs[m]]) for m in rels],
                       "thumb": str(FIW / d["paths"][imgs[parents[child]["F"]][0][0]])}
     app = FaceAnalysis(name="buffalo_l", allowed_modules=["detection", "recognition"], providers=["CPUExecutionProvider"])
     app.prepare(ctx_id=-1, det_size=(352, 352))
     rec = app.models.pop("recognition")
-    return d["emb"], gallery, app, rec
+    return d["emb"], gallery, samples, app, rec
 
 
-EMB, GALLERY, APP, REC = build()
+EMB, GALLERY, SAMPLES, APP, REC = build()
+N_SAMPLES = 6
+
+
+def new_samples():
+    """A fresh random set of try-it photos on every page load."""
+    picks = random.sample(SAMPLES, N_SAMPLES)
+    return [(p, f"try #{k + 1}") for k, (p, _, _) in enumerate(picks)], picks
+
+
+def use_sample(picks, evt: gr.SelectData):
+    path, fam, g = picks[evt.index]
+    img = cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB)
+    note = (f"Sample loaded. Its true family is **{fam}** — click *Rank candidate families* and see where it lands. "
+            "(Gender filter set from the metadata.)")
+    return img, {"M": "male", "F": "female"}.get(g, "unknown"), note
 
 
 def rank(image, gender_filter, top_k):
@@ -77,6 +96,10 @@ with gr.Blocks(title="Silat — family search demo") as demo:
     gr.Markdown("# Silat — multi-evidence family search (research demo)\n" + DISCLAIMER)
     with gr.Row():
         with gr.Column():
+            samples = gr.Gallery(label="Try a sample (FIW val children; new random set on every refresh)",
+                                 columns=N_SAMPLES, height=150, allow_preview=False)
+            picks = gr.State()
+            sample_note = gr.Markdown()
             img = gr.Image(label="Found person photo", type="numpy")
             gen = gr.Radio(["unknown", "male", "female"], value="unknown", label="Gender of the missing child (metadata filter)")
             k = gr.Slider(5, 30, value=10, step=1, label="Shortlist length")
@@ -87,6 +110,8 @@ with gr.Blocks(title="Silat — family search demo") as demo:
             table = gr.Dataframe(headers=["rank", "family", "score", "relatives", "photos"], label="Candidates to check")
             thumbs = gr.Gallery(label="Top-5 candidate families (one parent photo each)", columns=5, height=180)
     go.click(rank, [img, gen, k], [msg, crop, table, thumbs])
+    demo.load(new_samples, None, [samples, picks])
+    samples.select(use_sample, picks, [img, gen, sample_note])
 
 if __name__ == "__main__":
     demo.launch(server_name="127.0.0.1")
