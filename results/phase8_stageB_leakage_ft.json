@@ -1,0 +1,30 @@
+{
+  "model": "buffalo_l_ft",
+  "val_to_train_nearest (disjoint reference)": {
+    "p50": 0.395,
+    "p90": 0.471,
+    "p99": 0.64,
+    "p99.9": 0.76,
+    "max": 0.863
+  },
+  "test_to_pool_nearest": {
+    "p50": 0.396,
+    "p90": 0.482,
+    "p99": 0.793,
+    "p99.9": 0.942,
+    "max": 0.987
+  },
+  "same_member_different_photo": {
+    "p50": 0.622,
+    "p90": 0.781,
+    "p99": 0.881,
+    "p99.9": 0.95,
+    "max": 0.997
+  },
+  "flag_threshold (reference p99.9)": 0.76,
+  "test_faces": 4947,
+  "test_faces_flagged": 79,
+  "flagged_share": 0.016,
+  "flagged_nearest_pool_families": 11,
+  "expected_by_chance": 4.9
+}

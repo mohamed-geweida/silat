@@ -1,0 +1,15 @@
+{
+ "name": "ft_r50_last_stage",
+ "seed": 42,
+ "trainable_from_node": 112,
+ "lr": 1e-5,
+ "weight_decay": 0.05,
+ "epochs": 15,
+ "patience": 3,
+ "batch": 128,
+ "per_pair": 4,
+ "temperature": 0.05,
+ "aug": {"jitter_brightness": 0.2, "jitter_contrast": 0.2, "shift": 0.05, "scale": 0.07, "flip": true},
+ "flip_tta_embed": true,
+ "note": "unfreeze last ResNet stage (nodes >= 112: stage 4 + embedding FC/BN); BN statistics stay frozen; symmetric InfoNCE over train-family positive pairs from different source photos, in-batch negatives from other families"
+}
