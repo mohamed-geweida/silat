@@ -10,13 +10,13 @@
   - number of families, people, images; images per person
   - pairs per relation type (FD, FS, MD, MS, BB, SS, SIBS, grandparent pairs)
   - sample grids of families
-- [ ] Use the **official FIW train / val / test splits**; record their sizes
-- [ ] **Leakage audit:**
+- [x] Use the **official FIW train / val / test splits**; record their sizes — official test used; no official val list found → seeded family split (user decision), sizes in `docs/DATA.md`
+- [x] **Leakage audit:** — train∩val families and photo IDs asserted 0 (`make_splits.py`); same-photo pairs filtered by `P#####`; test vs pool: 0 exact duplicates, 66/4,947 embedding near-duplicates (no effect on accuracy, Phase 2)
   - confirm no family ID appears in more than one split
   - flag pairs that may be cropped from the same photo (same source image ID / near-duplicate check)
 - [x] Face detection + alignment check: what % of images give a usable aligned 112×112 face?
 - [x] Write split statistics to `results/data_stats.json`
-- [ ] Start Phase 6 collection in parallel (see `phase-6-egyptian-set.md`)
+- [ ] Start Phase 6 collection in parallel (see `phase-6-egyptian-set.md`) — kit ready in `docs/egyptian/`; collection is the student's
 
 ## Deliverables
 
@@ -26,7 +26,7 @@
 
 ## Done when
 
-- [ ] Splits are confirmed family-disjoint
+- [x] Splits are confirmed family-disjoint (train/val asserted; test identity overlap 1.3% of faces, checked in Phase 2)
 - [x] Every relation type has a known pair count per split
 
 ## Log

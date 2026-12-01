@@ -129,7 +129,9 @@ the small sample honestly.
 Frozen face embeddings carry a strong kinship signal (75.8% on the official FIW test; training adds ~0.5 pt). The
 real gains come from **evidence**: going from one parent to both parents, siblings, all photos and a gender filter
 raises top-10 search accuracy from 50% to 95% on an 85-family gallery (chance after the gender filter: 23%), and fusing an old photo of the
-child lifts top-1 to 82%. When the system is confident, it is right about 97% of the time. Whether this holds for
+child lifts top-1 from 70% to 82% (FIW proxy, upper bound: the "childhood" photo is mostly an adult photo). For the
+most confident half of searches the true family is ranked first 95.5% of the time with kinship alone (97.3% with the
+fused photo, same caveat). Whether this holds for
 Egyptian families (RQ7) is the remaining question.
 
 ## Reproduce

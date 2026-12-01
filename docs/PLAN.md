@@ -6,7 +6,7 @@ tasks, deliverables and a "done when" checklist.
 | # | Phase | Goal | Main deliverable | Est. time | Status |
 |---|---|---|---|---|---|
 | 0 | [Setup](phases/phase-0-setup.md) | Environment, Kaggle API, repo | Working env + `check_kaggle.py` passes | 2–3 days | ✅ Done |
-| 1 | [Data](phases/phase-1-data.md) | Download, audit and understand FIW | Data audit notebook + split report | 1 week | ⬜ |
+| 1 | [Data](phases/phase-1-data.md) | Download, audit and understand FIW | Data audit notebook + split report | 1 week | 🟡 Done except KinFaceW-I (request from authors) |
 | 2 | [Baseline](phases/phase-2-baseline.md) | Pretrained face embeddings, no training | Baseline verification results | 1 week | ✅ Done |
 | 3 | [Kinship model](phases/phase-3-kinship-model.md) | Train a kinship head on FIW | Trained model + per-relation results | 1.5 weeks | 🟡 Trained (KinFaceW-I test pending) |
 | 4 | [Tri-subject & search](phases/phase-4-search.md) | Both parents, siblings, top-k search, filters | Search results (top-k, mAP) | 1.5 weeks | ✅ Done (own protocol) |

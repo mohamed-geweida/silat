@@ -33,7 +33,8 @@
   old prints.
 - 2026-12-01 — Demo: `python scripts/demo_app.py` (Gradio, local only, http://127.0.0.1:7860). Gallery = the 85 val
   families; upload a photo, optional gender filter, shortlist with scores + top-5 thumbnails; wording "candidates to
-  check" + DNA disclaimer. Checked: UI loads; a val child photo ranks its own family first (0.305 vs 0.101).
+  check" + DNA disclaimer. Checked: UI loads; with the declared missing child's own photo (never part of the gallery
+  evidence) for 20 families, its family ranks first 13/20 and top-10 18/20 (demo does not apply the strict photo rule).
   `gradio` added to requirements.txt.
 - 2026-12-01 — Drafts: `docs/REPORT.md` (all sections; Egypt study marked TODO) and `docs/SLIDES.md` (12-slide
   outline + headline sentence). Slides themselves and rehearsal are the student's.

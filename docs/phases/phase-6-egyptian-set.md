@@ -55,8 +55,10 @@
     `data/egyptian/` so deleting that folder deletes everything.
 - 2026-12-01 — Pipeline test only (not a result): `scripts/make_egyptian_dryrun.py` formats the 85 FIW val
   families as an Egyptian `metadata.csv` (youngest-looking photo of the probe as its childhood photo); the script
-  runs end to end (~8 min CPU, then cached): parent AUC 0.83, sibling AUC 0.88; ladder top-10 0.51 → 0.66 → 0.79 →
-  0.79 → 0.85 → 0.89 with the childhood photo (top-1 0.84). Not comparable with Phase 4 (no `usable_probes` filter,
-  probes may include photos of any age).
+  runs end to end (~8 min CPU, then cached): parent AUC 0.83, sibling AUC 0.88. Families whose relative photos all
+  share a source photo with the probe are not evaluated (same rule as Phase 4; 10 of 85 in the dry run) and are listed
+  in the output; any run outside `data/egyptian/` is flagged `"dry_run": true` so it can never be reported as RQ7.
+  Dry-run ladder top-10 (75 probes): 0.57 → 0.75 → 0.85 → 0.85 → 0.92 → 0.97 with the childhood photo (top-1 0.91).
+  Not comparable with Phase 4 (different probe photos; the "childhood" photo is the youngest-looking FIW photo).
 - Still to do (student): supervisor/ethics approval, recruit 20–30 families, signed forms, collect into
   `data/egyptian/`, run `python scripts/eval_egyptian.py`, then delete everything after grading.

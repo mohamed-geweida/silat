@@ -97,7 +97,9 @@ def main():
                     for p in probe:
                         ver[key][0].append(int(g == f)); ver[key][1].append(float(vec(p) @ vec(r)))
     res = {"families": len(fams), "faces_used": len(rows), "threshold_from_fiw": thr, "fusion_lr_coef_from_fiw": [c_kin, c_photo, c_avail],
-           "verification": {}, "search": {}, "by_condition": {}}
+           "verification": {}, "search": {}, "by_condition": {}, "probes_dropped_no_usable_evidence": [],
+           # anything not read from the real volunteer folder is a pipeline test, never an RQ7 result
+           "dry_run": args.root.resolve() != (ROOT / "data" / "egyptian").resolve()}
     for key, (y, s) in ver.items():
         y, s = np.array(y), np.array(s)
         if 0 < y.sum() < len(y):
@@ -113,6 +115,9 @@ def main():
         if not probes:
             continue
         banned = {r["source_photo"] for r in fam[f]["probe"]}
+        if not evidence(f, 0, banned):  # as Phase 4 usable_probes: no usable family photo -> not evaluated
+            res["probes_dropped_no_usable_evidence"].append(f)
+            continue
         q = vec(probes[0])
         probe_fam.append(f)
         for rung in range(6):
