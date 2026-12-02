@@ -1,0 +1,341 @@
+{
+  "config": {
+    "seed": 42,
+    "boot": 1000,
+    "tune_probes": 400,
+    "tag": "ft_s7"
+  },
+  "log": {
+    "config": {
+      "name": "ft_r50_ft_s7",
+      "seed": 7,
+      "trainable_from_node": 112,
+      "lr": 1e-05,
+      "weight_decay": 0.05,
+      "epochs": 15,
+      "patience": 3,
+      "batch": 128,
+      "per_pair": 4,
+      "temperature": 0.05,
+      "aug": {
+        "jitter_brightness": 0.2,
+        "jitter_contrast": 0.2,
+        "shift": 0.05,
+        "scale": 0.07,
+        "flip": true
+      },
+      "flip_tta_embed": true,
+      "note": "unfreeze last ResNet stage (nodes >= 112: stage 4 + embedding FC/BN); BN statistics stay frozen; symmetric InfoNCE over train-family positive pairs from different source photos, in-batch negatives from other families",
+      "tag": "ft_s7"
+    },
+    "history": [
+      {
+        "epoch": -1,
+        "val_auc": 0.8083
+      },
+      {
+        "epoch": 0,
+        "pairs": 18477,
+        "loss": 3.1813,
+        "val_auc": 0.9078,
+        "seconds": 68
+      },
+      {
+        "epoch": 1,
+        "pairs": 18477,
+        "loss": 2.5879,
+        "val_auc": 0.9036,
+        "seconds": 67
+      },
+      {
+        "epoch": 2,
+        "pairs": 18477,
+        "loss": 2.2185,
+        "val_auc": 0.9008,
+        "seconds": 67
+      },
+      {
+        "epoch": 3,
+        "pairs": 18477,
+        "loss": 1.9113,
+        "val_auc": 0.898,
+        "seconds": 67
+      }
+    ],
+    "best_val_auc": 0.9077825015380876
+  },
+  "verification_val": {
+    "auc_stageA_flip": 0.8084,
+    "auc_finetuned": 0.9078,
+    "gain_95ci": [
+      0.0882,
+      0.1126
+    ],
+    "kept": true
+  },
+  "search_val_families": {
+    "buffalo_l_flip/cosine": {
+      "1 one parent": {
+        "probes": 220,
+        "gallery_mean": 85.0,
+        "top1": 0.2045,
+        "top5": 0.4,
+        "top10": 0.5091,
+        "mAP": 0.3069,
+        "search_auc": 0.796,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "2 both parents": {
+        "probes": 220,
+        "gallery_mean": 85.0,
+        "top1": 0.3227,
+        "top5": 0.5682,
+        "top10": 0.6818,
+        "mAP": 0.4462,
+        "search_auc": 0.8638,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "3 + siblings": {
+        "probes": 220,
+        "gallery_mean": 85.0,
+        "top1": 0.5227,
+        "top5": 0.8,
+        "top10": 0.8727,
+        "mAP": 0.6462,
+        "search_auc": 0.9399,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "4 + all photos": {
+        "probes": 220,
+        "gallery_mean": 85.0,
+        "top1": 0.6227,
+        "top5": 0.8636,
+        "top10": 0.9045,
+        "mAP": 0.7322,
+        "search_auc": 0.9598,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "5 + gender filter": {
+        "probes": 220,
+        "gallery_mean": 43.0,
+        "top1": 0.7091,
+        "top5": 0.9,
+        "top10": 0.9409,
+        "mAP": 0.8005,
+        "search_auc": 0.9596,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1167,
+          "top10": 0.2334,
+          "mAP": 0.1014
+        }
+      }
+    },
+    "buffalo_l_flip/learned_family_score": {
+      "5 + gender filter": {
+        "probes": 220,
+        "gallery_mean": 43.0,
+        "top1": 0.8182,
+        "top5": 0.9455,
+        "top10": 0.9591,
+        "mAP": 0.8774,
+        "search_auc": 0.9747,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1167,
+          "top10": 0.2334,
+          "mAP": 0.1014
+        }
+      }
+    },
+    "buffalo_l_ft_s7/cosine": {
+      "1 one parent": {
+        "probes": 220,
+        "gallery_mean": 85.0,
+        "top1": 0.3227,
+        "top5": 0.5909,
+        "top10": 0.7591,
+        "mAP": 0.4468,
+        "search_auc": 0.9117,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "2 both parents": {
+        "probes": 220,
+        "gallery_mean": 85.0,
+        "top1": 0.5182,
+        "top5": 0.7818,
+        "top10": 0.8591,
+        "mAP": 0.637,
+        "search_auc": 0.9486,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "3 + siblings": {
+        "probes": 220,
+        "gallery_mean": 85.0,
+        "top1": 0.6409,
+        "top5": 0.8682,
+        "top10": 0.9455,
+        "mAP": 0.7437,
+        "search_auc": 0.9762,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "4 + all photos": {
+        "probes": 220,
+        "gallery_mean": 85.0,
+        "top1": 0.7227,
+        "top5": 0.9045,
+        "top10": 0.9545,
+        "mAP": 0.8075,
+        "search_auc": 0.9813,
+        "chance": {
+          "top1": 0.0118,
+          "top5": 0.0588,
+          "top10": 0.1176,
+          "mAP": 0.0591
+        }
+      },
+      "5 + gender filter": {
+        "probes": 220,
+        "gallery_mean": 43.0,
+        "top1": 0.8,
+        "top5": 0.9318,
+        "top10": 0.9864,
+        "mAP": 0.8634,
+        "search_auc": 0.9813,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1167,
+          "top10": 0.2334,
+          "mAP": 0.1014
+        }
+      }
+    },
+    "buffalo_l_ft_s7/learned_family_score": {
+      "5 + gender filter": {
+        "probes": 220,
+        "gallery_mean": 43.0,
+        "top1": 0.8182,
+        "top5": 0.9545,
+        "top10": 0.9818,
+        "mAP": 0.8727,
+        "search_auc": 0.9822,
+        "chance": {
+          "top1": 0.0233,
+          "top5": 0.1167,
+          "top10": 0.2334,
+          "mAP": 0.1014
+        }
+      }
+    }
+  },
+  "search_rung5_gain_95ci": {
+    "mAP buffalo_l_ft_s7/cosine - buffalo_l_flip/cosine": [
+      0.027,
+      0.0992
+    ],
+    "top10 buffalo_l_ft_s7/cosine - buffalo_l_flip/cosine": [
+      0.0169,
+      0.0758
+    ],
+    "mAP buffalo_l_ft_s7/learned - buffalo_l_flip/learned": [
+      -0.0342,
+      0.0263
+    ],
+    "top10 buffalo_l_ft_s7/learned - buffalo_l_flip/learned": [
+      0.0,
+      0.0472
+    ]
+  },
+  "test_verification": {
+    "embeddings": "buffalo_l_ft_s7",
+    "val_threshold": 0.129,
+    "acc": 0.8205,
+    "auc": 0.9052,
+    "per_relation": {
+      "fd": {
+        "acc": 0.8026,
+        "auc": 0.8862
+      },
+      "fs": {
+        "acc": 0.8105,
+        "auc": 0.8879
+      },
+      "md": {
+        "acc": 0.8287,
+        "auc": 0.9143
+      },
+      "ms": {
+        "acc": 0.8316,
+        "auc": 0.917
+      },
+      "bb": {
+        "acc": 0.866,
+        "auc": 0.9621
+      },
+      "ss": {
+        "acc": 0.8576,
+        "auc": 0.9489
+      },
+      "sibs": {
+        "acc": 0.7934,
+        "auc": 0.8814
+      },
+      "gfgd": {
+        "acc": 0.6659,
+        "auc": 0.7613
+      },
+      "gfgs": {
+        "acc": 0.6669,
+        "auc": 0.741
+      },
+      "gmgd": {
+        "acc": 0.6996,
+        "auc": 0.796
+      },
+      "gmgs": {
+        "acc": 0.7592,
+        "auc": 0.8556
+      }
+    },
+    "stageA_acc": 0.7608,
+    "stageA_auc": 0.8421,
+    "phase2_acc": 0.7584,
+    "phase2_auc": 0.8388,
+    "leakage_check_needed": true
+  }
+}

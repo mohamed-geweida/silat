@@ -202,7 +202,7 @@ def main():
         e = np.zeros((len(pth), 512), np.float32)
         idx = np.flatnonzero(okm)
         e[idx] = embed(model, cr, idx, dev, flip=cfg["flip_tta_embed"])
-        np.savez(args.out_dir / f"buffalo_l_ft_{name}.npz", paths=np.array(pth), emb=e, ok=okm, det=dt)
+        np.savez(args.out_dir / f"buffalo_l_{cfg.get('tag', 'ft')}_{name}.npz", paths=np.array(pth), emb=e, ok=okm, det=dt)
         print(name, int(okm.sum()), "/", len(pth), "embedded", flush=True)
 
     dump("pool", paths, crops, ok, det)

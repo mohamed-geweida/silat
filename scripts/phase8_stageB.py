@@ -20,7 +20,8 @@ from make_splits import ROOT
 from phase8_stageA import auc_gain, feature_table, lr_ranks, pair_fams
 from search_eval import RUNGS, Families, bootstrap, fam_of, load_roles, scorers, search, summarise, usable_probes
 
-OLD, NEW = "buffalo_l_flip", "buffalo_l_ft"
+OLD = "buffalo_l_flip"
+NEW = "buffalo_l_ft"  # set from --tag in main()
 
 
 def lr_search(tune, test, X, tprobes, probes):
@@ -37,11 +38,14 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--boot", type=int, default=1000)
     ap.add_argument("--tune-probes", type=int, default=400)
+    ap.add_argument("--tag", default="ft", help="embeddings buffalo_l_<tag>_{pool,test}.npz; non-default tags write phase8_stageB_<tag>.json")
     args = ap.parse_args()
+    global NEW
+    NEW = f"buffalo_l_{args.tag}"
     split = json.loads((ROOT / "configs" / "fiw_splits.json").read_text())
     val_fams, train_fams = set(split["val"]), set(split["train"])
-    res = {"config": vars(args), "log": json.loads(next((ROOT / "data" / "models").glob("*_train_log.json")).read_text())
-           if list((ROOT / "data" / "models").glob("*_train_log.json")) else None}
+    res = {"config": vars(args), "log": json.loads((ROOT / "data" / "models" / f"ft_r50_{args.tag}_train_log.json").read_text())
+           if args.tag != "ft" else None}
 
     pools = {m: load(m, "pool") for m in (OLD, NEW)}
     assert all(pools[OLD][p][1] == pools[NEW][p][1] for p in pools[OLD]), "ok masks differ"
@@ -105,7 +109,7 @@ def main():
                                 "stageA_acc": st["test_acc"], "stageA_auc": st["test_auc"], "phase2_acc": st["baseline_test_acc"],
                                 "phase2_auc": st["baseline_test_auc"], "leakage_check_needed": bool(((s >= thr) == yy).mean() > 0.80)}
     print(res["test_verification"], flush=True)
-    (ROOT / "results" / "phase8_stageB.json").write_text(json.dumps(res, indent=2))
+    (ROOT / "results" / ("phase8_stageB.json" if args.tag == "ft" else f"phase8_stageB_{args.tag}.json")).write_text(json.dumps(res, indent=2))
 
 
 if __name__ == "__main__":

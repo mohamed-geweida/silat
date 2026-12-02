@@ -80,6 +80,7 @@ def main():
     ap.add_argument("out_dir", type=Path)
     ap.add_argument("--config", type=Path, default=ROOT / "configs" / "phase8_finetune.json")
     ap.add_argument("--user", default="geweida")
+    ap.add_argument("--slug", default=SLUG, help="kernel slug (one per config so runs do not overwrite each other)")
     args = ap.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     build_task(args.out_dir / "task.npz")
@@ -88,7 +89,7 @@ def main():
     (args.out_dir / "finetune.py").write_text(
         f"FILES = {files!r}\nCONFIG = {args.config.read_text()!r}\nTASK_B64 = {b64!r}\n" + KERNEL)
     (args.out_dir / "kernel-metadata.json").write_text(json.dumps({
-        "id": f"{args.user}/{SLUG}", "title": SLUG, "code_file": "finetune.py", "language": "python",
+        "id": f"{args.user}/{args.slug}", "title": args.slug, "code_file": "finetune.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
         "competition_sources": ["recognizing-faces-in-the-wild"], "dataset_sources": [], "kernel_sources": []}, indent=1))
     print("kernel written to", args.out_dir)

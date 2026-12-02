@@ -84,3 +84,19 @@ a second seed would be a useful confirmation.
 
 ### Log
 - 2026-12-01 — Stage B run on Kaggle (T4/P100 queue): epoch 0 val AUC 0.906 (65 s/epoch), then early stopped after 4 epochs. `check_test_leakage.py` outputs kept in `results/phase8_stageB_leakage_ft.json` (the original `test_leakage_check.json` was restored unchanged).
+
+### Stage B robustness check (second seed, lower learning rate)
+
+Same pipeline, configs `configs/phase8_finetune_*.json`; evaluated with `scripts/phase8_stageB.py --tag <tag>` → `results/phase8_stageB_<tag>.json`.
+
+| Run | best val AUC (epoch) | test acc | test AUC | search rung 5 top-1 / top-10 / mAP (cosine) |
+|---|---|---|---|---|
+| seed 42, lr 1e-5 (first run) | 0.906 (0) | 82.3% | 0.905 | 0.795 / 0.977 / 0.861 |
+| seed 7, lr 1e-5 | 0.908 (0) | 82.1% | 0.905 | 0.800 / 0.986 / 0.863 |
+| seed 42, lr 3e-6 | 0.906 (4) | 82.3% | 0.905 | 0.795 / 0.968 / 0.859 |
+
+Plain language: the gain is not a one-seed accident. Two seeds and two learning rates all land at 82.1–82.3% test accuracy and AUC 0.905; the lower
+rate peaks later (epoch 4) and more smoothly but reaches the same ceiling, so the limit comes from the data (about 3,000 train identities) rather than the
+learning rate. Learned family score on top still adds nothing significant over the fine-tuned cosine (CI includes 0 for all three).
+Not run: seed 7 with lr 3e-6 (two Kaggle attempts failed with the competition data not mounted; infrastructure error, not code).
+Leakage check was done for the first run only (same encoder family, same test faces); not repeated.
