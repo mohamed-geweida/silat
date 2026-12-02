@@ -1,8 +1,8 @@
 """Real-scenario demo: upload a found person's photo and the photos of several families, get a ranked shortlist.
 
 Unlike demo_app.py (a replay of the evaluation), nothing here is pre-chosen: you supply the found person and the
-families (father / mother / sibling photos). Mark one family as "the true family" to test the system, and add random
-decoy families (FIW validation families, never seen in training) to get a realistic gallery size.
+families (father / mother / sibling photos). Mark one family as "the true family" to test the system, and add
+random FIW validation families (never seen in training) with the buttons to test without your own photos.
 
 Encoder: the Phase 8 fine-tuned buffalo_l (data/models/ft_r50_last_stage.pt, flip TTA); falls back to frozen buffalo_l.
 Score: Phase 4 rule - mean over relatives of the mean similarity over their photos. Local only; uploads stay in memory
@@ -29,7 +29,7 @@ from make_splits import ROOT
 from search_eval import RUNGS, Families, load_roles
 
 SEED = 42
-MAX_FAMILIES = 5
+MAX_FAMILIES = 8
 GROUPS = ["Father", "Mother", "Siblings"]
 DISCLAIMER = ("Research demo. Results are **candidate families to check**, ranked by facial family resemblance — never "
               "proof of kinship. Only DNA and the authorities can confirm a relationship.")
@@ -140,7 +140,7 @@ def gal_paths(items):
     return [i[0] if isinstance(i, (tuple, list)) else i for i in (items or [])]
 
 
-def search(img, gender, n_decoys, true_slot, *slots):
+def search(img, true_slot, *slots):
     if img is None:
         return empty("Add the found person's photo first.")
     q_e, q_crops, notes = face_embeddings([img])
@@ -165,15 +165,8 @@ def search(img, gender, n_decoys, true_slot, *slots):
             warn.append(f"{name}: no usable face in any photo, skipped")
             continue
         fams.append({"name": name, "score": s, "per": per, "faces": faces, "kind": "yours", "slot": str(k + 1)})
-    own = {f["name"] for f in fams}  # never also use a family the user supplied as its own decoy
-    pool = [f for f, d in DECOYS.items() if f not in own and (gender == "unknown" or d["gender"] == gender[0].upper())]
-    for f in random.sample(pool, min(int(n_decoys), len(pool))):
-        d = DECOYS[f]
-        s, per = family_score(q, {g: E[ix] for g, ix in d["groups"].items()})
-        faces = {g: [(float(E[i] @ q), str(FIW / D["paths"][i])) for i in ix] for g, ix in d["groups"].items()}
-        fams.append({"name": f, "score": s, "per": per, "faces": faces, "kind": "decoy", "slot": None})
     if not fams:
-        return empty("Add a family with photos, or some decoy families, then search again.")
+        return empty("Add at least one family with photos, then search again.")
     fams.sort(key=lambda f: -f["score"])
     return render(fams, true_slot, q_crops[0], warn + notes)
 
@@ -230,26 +223,72 @@ def render(fams, true_slot, probe_crop, notes):
     return head + "".join(candidate(f, r, bool(true) and f is true[1]) for r, f in shown)
 
 
-# ---------- sample scenario ----------
-def load_sample():
-    """Fill the found person and family 1 with a random FIW validation family (a true-family test)."""
-    fam, path, g = random.choice(SAMPLES)
+# ---------- sample people and families ----------
+def pick_faces(fam):
     d = DECOYS[fam]
-    pick = lambda g_: [str(FIW / D["paths"][i]) for i in d["groups"][g_]]
-    img = cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB)
-    return (img, {"M": "male", "F": "female"}.get(g, "unknown"), "1", fam, pick("Father"), pick("Mother"), pick("Siblings"))
+    return [[str(FIW / D["paths"][i]) for i in d["groups"][g]] for g in GROUPS]
+
+
+def group_vis(n):
+    return [gr.update(visible=k < n) for k in range(MAX_FAMILIES)]
+
+
+def put_family(n, slots, fam, label, mark):
+    """Fill the first empty visible family slot (or reveal a new one) with FIW family `fam`."""
+    k = next((k for k in range(n) if not any(gal_paths(g) for g in slots[4 * k + 1:4 * k + 4])), n)
+    ups = [gr.update() for _ in slots]
+    if k >= MAX_FAMILIES:
+        gr.Warning(f"All {MAX_FAMILIES} family slots are in use. Clear one first.")
+        return [n, *group_vis(n), *ups, gr.update()]
+    ups[4 * k:4 * k + 4] = [f"{fam} ({label})", *pick_faces(fam)]
+    n = max(n, k + 1)
+    return [n, *group_vis(n), *ups, str(k + 1) if mark else gr.update()]
+
+
+def random_person():
+    fam, path, g = random.choice(SAMPLES)
+    return cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB), fam, "none"
+
+
+def add_real(fam, n, *slots):
+    if not fam:
+        gr.Warning("Pick a random found person first. The real family is only known for sample people.")
+        return [n, *group_vis(n), *[gr.update() for _ in slots], gr.update()]
+    return put_family(n, slots, fam, "real", True)
+
+
+def add_random(fam, n, *slots):
+    used = " ".join(str(x) for x in slots[::4])
+    pool = [f for f in DECOYS if f != fam and f not in used]
+    return put_family(n, slots, random.choice(pool), "random", False)
 
 
 # ---------- layout ----------
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap');
-:root {--ink:#172033; --muted:#5B6578; --fog:#EDF0F4; --paper:#fff; --line:#D9DEE6; --accent:#3446B8; --accent-soft:#E6E9FA;
-       --serif:'Source Serif 4',Georgia,'Times New Roman',serif;}
+.gradio-container {--ink:#172033; --muted:#5B6578; --fog:#EDF0F4; --paper:#FFFFFF; --line:#D9DEE6;
+  --accent:#3446B8; --accent-strong:#3446B8; --accent-soft:#E6E9FA; --good:#1F7A4D; --warn:#B7791F; --bad:#B42318;
+  --serif:'Source Serif 4',Georgia,'Times New Roman',serif;}
+.dark .gradio-container {--ink:#E6EAF2; --muted:#9AA6BC; --fog:#0E1320; --paper:#161D2E; --line:#2A3550;
+  --accent:#9DAAFF; --accent-strong:#5566E0; --accent-soft:#232C55; --good:#4CC38A; --warn:#E0A94A; --bad:#F2796D;}
+/* point gradio's own components at the palette so light and dark both follow it */
+.gradio-container {--body-background-fill:var(--fog); --background-fill-primary:var(--paper); --background-fill-secondary:var(--fog);
+  --block-background-fill:var(--paper); --block-border-color:var(--line); --border-color-primary:var(--line);
+  --body-text-color:var(--ink); --body-text-color-subdued:var(--muted); --input-background-fill:var(--fog);
+  --input-border-color:var(--line); --block-label-background-fill:var(--paper); --block-label-text-color:var(--muted);
+  --block-title-text-color:var(--muted); --button-secondary-background-fill:var(--fog); --button-secondary-text-color:var(--ink);
+  --button-secondary-border-color:var(--line); --slider-color:var(--accent-strong); --color-accent:var(--accent-strong);
+  --checkbox-label-background-fill:var(--fog); --checkbox-label-background-fill-hover:var(--line);
+  --checkbox-label-text-color:var(--ink); --checkbox-background-color-selected:var(--accent-strong);
+  --panel-background-fill:var(--paper); --table-even-background-fill:var(--paper);}
 footer {display:none !important;}
-.gradio-container {max-width:1240px !important; background:var(--fog) !important; color:var(--ink);}
+.dark, .dark .gradio-container {color-scheme:dark;}
+.gradio-container {max-width:1240px !important; margin-left:auto !important; margin-right:auto !important; width:100% !important; box-sizing:border-box; background:var(--fog) !important; color:var(--ink);}
+body {background:var(--fog);}
 .gradio-container h1,.gradio-container h2,.gradio-container h3 {color:var(--ink);}
 
 /* masthead */
+.sl-top {align-items:flex-start; flex-wrap:nowrap !important;} #sl-theme {margin-top:10px;}
 .sl-brand {display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; padding:8px 2px 18px;
            border-bottom:1px solid var(--line); margin-bottom:18px;}
 .sl-brand h1 {font:600 2.4rem/1 var(--serif); letter-spacing:-.01em; margin:0 0 6px;}
@@ -259,11 +298,15 @@ footer {display:none !important;}
 .sl-help {margin:0 0 8px; color:var(--muted); font-size:.9rem;}
 
 /* left rail stays visible while reading results */
-.sl-rail {position:sticky; top:14px; align-self:flex-start; gap:12px !important;}
+.sl-rail {flex-wrap:nowrap !important; position:sticky; top:14px; align-self:flex-start; gap:12px !important; max-height:calc(100vh - 28px); overflow-x:clip; overflow-y:auto;}
+.sl-rail > * {min-width:0; max-width:100%;}
 .sl-panel {background:var(--paper) !important; border:1px solid var(--line) !important; border-radius:14px !important; padding:14px !important;}
-.gradio-container button.primary {background:var(--accent) !important; border-color:var(--accent) !important; color:#fff !important; font-weight:600;}
+.gradio-container button.primary {background:var(--accent-strong) !important; border-color:var(--accent-strong) !important; color:#fff !important; font-weight:600;}
 .gradio-container button.primary:hover {filter:brightness(1.08);}
 .gradio-container button:focus-visible, .gradio-container input:focus-visible {outline:3px solid var(--accent) !important; outline-offset:2px;}
+.gradio-container button.secondary {background:var(--paper) !important; border:1px solid var(--line) !important; color:var(--ink) !important;}
+.gradio-container button.secondary:hover {border-color:var(--accent) !important;}
+.sl-actions {gap:8px !important; flex-wrap:wrap;} .sl-actions > button {flex:1 1 140px;}
 .sl-go {font-size:1.05rem !important; padding:14px !important;}
 
 /* results */
@@ -275,7 +318,7 @@ footer {display:none !important;}
 .sl-probe h2 {font:600 1.4rem/1.2 var(--serif); margin:0 0 4px;}
 .sl-probe p {margin:4px 0 0; color:var(--muted); max-width:62ch;}
 .sl-probe .sl-verdict {color:var(--ink); padding:8px 12px; border-radius:10px; background:var(--fog); border-left:4px solid var(--accent);}
-.sl-verdict.good {border-left-color:#1F7A4D;} .sl-verdict.ok {border-left-color:#B7791F;} .sl-verdict.bad {border-left-color:#B42318;}
+.sl-verdict.good {border-left-color:var(--good);} .sl-verdict.ok {border-left-color:var(--warn);} .sl-verdict.bad {border-left-color:var(--bad);}
 .sl-warn {font-size:.85rem;}
 
 .sl-cand {background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px;}
@@ -285,7 +328,7 @@ footer {display:none !important;}
 .sl-name {flex:1; min-width:0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
 .sl-name h3 {font:600 1.1rem/1.2 var(--serif); margin:0; overflow-wrap:anywhere;}
 .sl-tag {font-size:.75rem; padding:2px 9px; border-radius:999px; background:var(--fog); color:var(--muted);}
-.sl-tag.mark {background:var(--accent); color:#fff;}
+.sl-tag.mark {background:var(--accent-strong); color:#fff;}
 .sl-score {text-align:right;} .sl-score b {display:block; font:600 1.6rem/1 var(--serif); font-variant-numeric:lining-nums tabular-nums;}
 .sl-score small {color:var(--muted); font-size:.75rem;}
 .sl-rel {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px;}
@@ -314,10 +357,12 @@ footer {display:none !important;}
 
 THEME = gr.themes.Base(primary_hue="indigo", neutral_hue="slate",
                        font=[gr.themes.GoogleFont("Public Sans"), "system-ui", "sans-serif"]).set(
-    body_background_fill="#EDF0F4", block_background_fill="#FFFFFF", block_radius="12px", button_large_radius="10px")
+    body_background_fill="#EDF0F4", body_background_fill_dark="#0E1320", block_background_fill="#FFFFFF", block_background_fill_dark="#161D2E", block_radius="12px", button_large_radius="10px")
 
-FORCE_LIGHT = """() => {const u = new URL(location.href); if (u.searchParams.get('__theme') !== 'light')
-  {u.searchParams.set('__theme', 'light'); location.replace(u.toString());}}"""
+# follow the saved choice, else the system setting; the header button flips it and remembers it
+APPLY_THEME = """() => {const s = localStorage.getItem('sl-theme');
+  document.body.classList.toggle('dark', s ? s === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);}"""
+TOGGLE_THEME = """() => {localStorage.setItem('sl-theme', document.body.classList.toggle('dark') ? 'dark' : 'light');}"""
 
 ABOUT = f"""
 **How the score works.** Each photo of a relative is compared with the found person's face. A relative's score is the
@@ -329,39 +374,42 @@ faces; accuracy on Egyptian families has not been measured yet. A high score mea
 
 **Privacy.** Everything runs on this computer. Photos stay in memory while you search; the app's upload cache is wiped every few minutes.
 
-Encoder: {ENC_NAME}. Decoy families are FIW validation families the encoder never trained on.
+Encoder: {ENC_NAME}. Sample and random families are FIW validation families the encoder never trained on.
 """
 
 with gr.Blocks(title="Silat — family search") as demo:
-    gr.HTML('<header class="sl-brand"><div><h1>Silat</h1><p>Compare a found person with the photos of searching families '
-            'and get a shortlist of families to check.</p></div>'
-            '<p class="sl-rule">Candidates to check, never a match. Only DNA and the authorities can confirm a relationship.</p></header>')
+    with gr.Row(elem_classes="sl-top"):
+        gr.HTML('<header class="sl-brand"><div><h1>Silat</h1><p>Compare a found person with the photos of searching families '
+                'and get a shortlist of families to check.</p></div>'
+                '<p class="sl-rule">Candidates to check, never a match. Only DNA and the authorities can confirm a relationship.</p></header>')
+        theme_btn = gr.Button("Dark / light", size="sm", elem_id="sl-theme", scale=0, min_width=110)
+    theme_btn.click(None, js=TOGGLE_THEME)
     with gr.Row(equal_height=False):
         with gr.Column(scale=4, min_width=300, elem_classes="sl-rail"):
             with gr.Group(elem_classes="sl-panel"):
                 gr.HTML('<h2 class="sl-sec">Found person</h2><p class="sl-help">One clear, front-facing photo.</p>')
-                img = gr.Image(show_label=False, type="numpy", height=280, sources=["upload", "clipboard"])
-                gender = gr.Radio(["unknown", "male", "female"], value="unknown", label="Gender, if known (narrows decoy families)")
-            with gr.Group(elem_classes="sl-panel"):
-                gr.HTML('<h2 class="sl-sec">Test setup</h2><p class="sl-help">Add decoys so the shortlist is as crowded as a real case.</p>')
-                n_decoys = gr.Slider(0, 80, value=20, step=1, label="Decoy families")
-                true_slot = gr.Radio(["none", "1", "2", "3", "4", "5"], value="none", label="Which of your families is the true one?")
-                sample_btn = gr.Button("Fill with a sample case", size="sm")
+                img = gr.Image(show_label=False, type="numpy", height=230, sources=["upload", "clipboard"])
+                person_btn = gr.Button("Random found person", size="sm")
+                found_fam = gr.State(None)
+            true_slot = gr.Radio(["none", *map(str, range(1, MAX_FAMILIES + 1))], value="none", visible=False)  # set by "Add real family"
             go = gr.Button("Search families", variant="primary", size="lg", elem_classes="sl-go")
         with gr.Column(scale=8, min_width=420):
             gr.HTML('<h2 class="sl-sec">Families to search</h2><p class="sl-help">Add the photos you have for each family. '
                     'Several photos of the same person are averaged.</p>')
             n_vis = gr.State(1)
+            with gr.Row(elem_classes="sl-actions"):
+                real_btn = gr.Button("Add real family", size="sm")
+                rand_btn = gr.Button("Add random family", size="sm")
+                add_btn = gr.Button("Add empty family", size="sm")
             slot_comps, group_ui = [], []
             for k in range(MAX_FAMILIES):
                 with gr.Group(visible=k == 0, elem_classes="sl-panel") as grp:
                     name = gr.Textbox(show_label=False, placeholder=f"Family {k + 1} name")
                     with gr.Row():
-                        gal = [gr.Gallery(label=g, interactive=True, columns=3, rows=2, height=190, object_fit="cover",
+                        gal = [gr.Gallery(label=g, interactive=True, columns=3, rows=2, height=230, object_fit="cover",
                                           type="filepath", show_label=True) for g in GROUPS]
                 group_ui.append(grp)
                 slot_comps += [name, *gal]
-            add_btn = gr.Button(f"Add another family", size="sm")
             gr.HTML('<h2 class="sl-sec" style="margin-top:18px">Shortlist</h2>')
             out = gr.HTML(empty("Add the found person and at least one family, then choose Search families."))
             with gr.Accordion("How to read these scores", open=False):
@@ -372,9 +420,12 @@ with gr.Blocks(title="Silat — family search") as demo:
         return [n, *[gr.update(visible=k < n) for k in range(MAX_FAMILIES)]]
 
     add_btn.click(add_family, n_vis, [n_vis, *group_ui])
-    go.click(lambda i, g, nd, ts, *s: search(i, g, nd, None if ts == "none" else ts, *s),
-             [img, gender, n_decoys, true_slot, *slot_comps], out)
-    sample_btn.click(load_sample, None, [img, gender, true_slot, *slot_comps[:4]])
+    fill = [n_vis, *group_ui, *slot_comps, true_slot]
+    real_btn.click(add_real, [found_fam, n_vis, *slot_comps], fill)
+    rand_btn.click(add_random, [found_fam, n_vis, *slot_comps], fill)
+    person_btn.click(random_person, None, [img, found_fam, true_slot])
+    img.upload(lambda: None, None, found_fam)  # an uploaded photo has no known real family
+    go.click(lambda i, ts, *s: search(i, None if ts == "none" else ts, *s), [img, true_slot, *slot_comps], out)
 
 if __name__ == "__main__":
-    demo.launch(server_name="127.0.0.1", theme=THEME, css=CSS, js=FORCE_LIGHT, allowed_paths=[str(FIW)])
+    demo.launch(server_name="127.0.0.1", theme=THEME, css=CSS, js=APPLY_THEME, allowed_paths=[str(FIW)])
