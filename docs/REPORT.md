@@ -104,6 +104,31 @@ The worst-ranked searches (`data/private_figures/failure_cases.png`, kept out of
 children** compared with adult relatives, often with sunglasses, strong head turns, or old low-quality prints —
 exactly the hard case the project targets, and a reason to prefer recent photos of the found person.
 
+### Demo and test cases
+
+`scripts/demo_real.py` is a local Gradio app for the real use of the system: a volunteer uploads a found person and the
+photos of each searching family (father, mother, siblings) and gets a ranked shortlist, worded as candidates to check.
+
+- **Same method as the experiments:** each photo of a relative is compared with the found person; a family's score is the
+  mean over its relatives of the mean over their photos (the Phase 4 aggregation). The encoder is the Phase 8
+  fine-tuned model (frozen `buffalo_l` if the weights are missing). Faces are detected and aligned like in training.
+- **Evidence is visible:** the result shows the actual faces of each family with a similarity bar per photo, so a
+  volunteer can see which relatives drive a score.
+- **Metadata filter:** an optional gender field for the found person and for each family's missing child; a family is
+  dropped only when both are known and differ, and dropped families are listed.
+- **Dataset search:** a switch also ranks the found person against the 85 FIW validation families (never seen in
+  training), shows the chance level (about 12% for top-10 among 85), and skips a dataset family that was also uploaded.
+- **No hint of the answer:** the app has no control or marker that knows the true family. The earlier "add real family"
+  button was removed so that a reviewer cannot say it biases the model. Extra families come only from the "add random
+  family" button or the dataset switch.
+- **Test cases:** `test_cases/` has six cases, each a found person plus that person's real family (two photos each of
+  father, mother and siblings) from FIW validation families; `scripts/make_test_cases.py` rebuilds them (fixed seed).
+
+Sanity check on the six cases, scored by the demo's own pipeline against all 85 validation families (the case's own
+dataset copy counted among them, which can only push it down): the real family ranks first in 3 cases and within the top
+4 in all 6 (top 2 in all 6 with the gender filter). This is a smoke test, not an accuracy estimate: six cases is
+too few, and the families are validation families that were also used to make choices, so it is not a held-out test.
+
 ## 6. Egypt study (RQ7) — **TODO (student)**
 
 Consent kit (`docs/egyptian/`), collection guide and a test-only evaluation script (`scripts/eval_egyptian.py`, all
@@ -122,6 +147,9 @@ the small sample honestly.
 - **Bias:** FIW is mostly Western and adult; Egyptian performance must be measured, not assumed.
 - **Protocol limits:** our search protocol uses 85 val families (also used for Phase 3 early stopping); ages are
   estimates; the "childhood photo" is a proxy; KinFaceW-I and age datasets are pending.
+- **Demo data:** the demo's test cases and dataset search use FIW validation families, so they are demonstrations, not a
+  held-out evaluation. The case folders contain FIW research-dataset faces (research use only); the app keeps uploads in
+  memory and its upload cache is cleared every few minutes.
 - **Privacy:** no real missing-children data; volunteer photos stay local and are deleted after grading.
 
 ## 8. Conclusion
@@ -138,4 +166,5 @@ Egyptian families (RQ7) is the remaining question.
 
 `scripts/embed_faces.py` (or `kaggle_embed.py` on Kaggle GPU) → `eval_baseline.py`, `check_test_leakage.py` →
 `train_kin.py configs/phase3_*.json`, `compare_phase3.py` → `search_eval.py` → `estimate_ages.py`, `fusion_eval.py`
-→ `make_figures.py`, `make_summary.py`. Demo: `python scripts/demo_app.py`.
+→ `make_figures.py`, `make_summary.py`. Demos: `python scripts/demo_app.py` (replays the
+evaluation), `python scripts/demo_real.py` (upload your own found person and families); `scripts/make_test_cases.py` builds `test_cases/`.
