@@ -31,6 +31,8 @@ from search_eval import RUNGS, Families, load_roles
 SEED = 42
 MAX_FAMILIES = 8
 GROUPS = ["Father", "Mother", "Siblings"]
+GENDERS = ["unknown", "male", "female"]
+SLOT = 5  # per family: name, gender, father, mother, siblings
 DISCLAIMER = ("Research demo. Results are **candidate families to check**, ranked by facial family resemblance — never "
               "proof of kinship. Only DNA and the authorities can confirm a relationship.")
 WEIGHTS = ROOT / "data" / "models" / "ft_r50_last_stage.pt"
@@ -140,20 +142,23 @@ def gal_paths(items):
     return [i[0] if isinstance(i, (tuple, list)) else i for i in (items or [])]
 
 
-def search(img, true_slot, *slots):
+def search(img, found_gender, true_slot, *slots):
     if img is None:
         return empty("Add the found person's photo first.")
     q_e, q_crops, notes = face_embeddings([img])
     if not len(q_e):
         return empty("No face found in the found person's photo. Use a clear, front-facing photo.")
     q = q_e[0]
-    fams, warn = [], []
+    fams, warn, excluded = [], [], []
     for k in range(MAX_FAMILIES):
-        name, *files = slots[4 * k:4 * k + 4]
+        name, fgender, *files = slots[SLOT * k:SLOT * k + SLOT]
         files = dict(zip(GROUPS, map(gal_paths, files)))
         if not any(files.values()):
             continue
         name = name or f"Family {k + 1}"
+        if "unknown" not in (found_gender, fgender) and found_gender != fgender:  # gender filter: only when both are known
+            excluded.append({"name": name, "slot": str(k + 1), "gender": fgender})
+            continue
         groups, faces = {}, {}
         for g, ps in files.items():
             x, crops, nt = face_embeddings(ps)
@@ -165,10 +170,10 @@ def search(img, true_slot, *slots):
             warn.append(f"{name}: no usable face in any photo, skipped")
             continue
         fams.append({"name": name, "score": s, "per": per, "faces": faces, "kind": "yours", "slot": str(k + 1)})
-    if not fams:
+    if not fams and not excluded:
         return empty("Add at least one family with photos, then search again.")
     fams.sort(key=lambda f: -f["score"])
-    return render(fams, true_slot, q_crops[0], warn + notes)
+    return render(fams, true_slot, q_crops[0], warn + notes, excluded, found_gender)
 
 
 # ---------- results ----------
@@ -201,12 +206,12 @@ def candidate(f, rank, is_true):
             f'<div class="sl-rel">{cols}</div></article>')
 
 
-def render(fams, true_slot, probe_crop, notes):
+def render(fams, true_slot, probe_crop, notes, excluded, found_gender):
     n = len(fams)
     ranked = [(k + 1, f) for k, f in enumerate(fams)]
     true = next(((r, f) for r, f in ranked if f["slot"] == true_slot), None)
     shown = ranked[:10] + ([true] if true and true[0] > 10 else [])
-    med = float(np.median([f["score"] for f in fams]))
+    med = float(np.median([f["score"] for f in fams])) if fams else 0.0
     verdict = ""
     if true:
         r, f = true
@@ -215,11 +220,20 @@ def render(fams, true_slot, probe_crop, notes):
         say = ("the <b>first candidate</b>." if r == 1 else
                f"candidate <b>{r} of {n}</b>" + (", inside the top-10 shortlist." if r <= 10 else ", outside the top-10 shortlist (a miss)."))
         verdict = f'<p class="sl-verdict {"good" if r == 1 else "ok" if r <= 10 else "bad"}">The family you marked as true ({html.escape(f["name"])}) is {say}{margin}</p>'
+    gone = next((e for e in excluded if e["slot"] == true_slot), None)
+    if gone:
+        verdict = (f'<p class="sl-verdict bad">The family you marked as true ({html.escape(gone["name"])}) was removed by the gender filter: '
+                   f'its missing child is {gone["gender"]}, the found person is {found_gender}. Check the gender fields.</p>')
+    if excluded:
+        names = ", ".join(html.escape(e["name"]) for e in excluded)
+        notes = [*notes]
+        verdict += f'<p class="sl-warn">Gender filter ({found_gender}) removed {len(excluded)} famil{"y" if len(excluded) == 1 else "ies"}: {names}.</p>'
     warn = f'<p class="sl-warn">{"; ".join(html.escape(w) for w in notes)}</p>' if notes else ""
     head = (f'<div class="sl-probe"><figure><img src="{uri(probe_crop, 112)}" alt="Found person, aligned face" width="112" height="112">'
             f'<figcaption>Found person</figcaption></figure><div><h2>{n} families compared</h2>'
-            f'<p>Median similarity {med:.2f}. Unrelated people usually land between 0.00 and 0.10, so a high score is a '
-            f'reason to look closer, not a match.</p>{verdict}{warn}</div></div>')
+            + (f'<p>Median similarity {med:.2f}. Unrelated people usually land between 0.00 and 0.10, so a high score is a '
+               f'reason to look closer, not a match.</p>' if n else '<p>No family is left to compare.</p>')
+            + f'{verdict}{warn}</div></div>')
     return head + "".join(candidate(f, r, bool(true) and f is true[1]) for r, f in shown)
 
 
@@ -235,19 +249,19 @@ def group_vis(n):
 
 def put_family(n, slots, fam, label, mark):
     """Fill the first empty visible family slot (or reveal a new one) with FIW family `fam`."""
-    k = next((k for k in range(n) if not any(gal_paths(g) for g in slots[4 * k + 1:4 * k + 4])), n)
+    k = next((k for k in range(n) if not any(gal_paths(g) for g in slots[SLOT * k + 2:SLOT * k + 5])), n)
     ups = [gr.update() for _ in slots]
     if k >= MAX_FAMILIES:
         gr.Warning(f"All {MAX_FAMILIES} family slots are in use. Clear one first.")
         return [n, *group_vis(n), *ups, gr.update()]
-    ups[4 * k:4 * k + 4] = [f"{fam} ({label})", *pick_faces(fam)]
+    ups[SLOT * k:SLOT * k + SLOT] = [f"{fam} ({label})", {"M": "male", "F": "female"}.get(DECOYS[fam]["gender"], "unknown"), *pick_faces(fam)]
     n = max(n, k + 1)
     return [n, *group_vis(n), *ups, str(k + 1) if mark else gr.update()]
 
 
 def random_person():
     fam, path, g = random.choice(SAMPLES)
-    return cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB), fam, "none"
+    return cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB), {"M": "male", "F": "female"}.get(g, "unknown"), fam, "none"
 
 
 def add_real(fam, n, *slots):
@@ -258,7 +272,7 @@ def add_real(fam, n, *slots):
 
 
 def add_random(fam, n, *slots):
-    used = " ".join(str(x) for x in slots[::4])
+    used = " ".join(str(x) for x in slots[::SLOT])
     pool = [f for f in DECOYS if f != fam and f not in used]
     return put_family(n, slots, random.choice(pool), "random", False)
 
@@ -372,6 +386,8 @@ is sorted by that score. Cosine similarity between faces of unrelated people sit
 **What it can and cannot tell you.** {numbers()} Those results are on a public research dataset of mostly Western adult
 faces; accuracy on Egyptian families has not been measured yet. A high score means "check this family", never "this is the family".
 
+**Gender filter.** If the found person's gender and a family's missing-child gender are both set and differ, that family is left out of the shortlist (and listed). If either is unknown, nothing is filtered.
+
 **Privacy.** Everything runs on this computer. Photos stay in memory while you search; the app's upload cache is wiped every few minutes.
 
 Encoder: {ENC_NAME}. Sample and random families are FIW validation families the encoder never trained on.
@@ -389,6 +405,7 @@ with gr.Blocks(title="Silat — family search") as demo:
             with gr.Group(elem_classes="sl-panel"):
                 gr.HTML('<h2 class="sl-sec">Found person</h2><p class="sl-help">One clear, front-facing photo.</p>')
                 img = gr.Image(show_label=False, type="numpy", height=230, sources=["upload", "clipboard"])
+                found_gender = gr.Radio(GENDERS, value="unknown", label="Gender, if known (removes families whose missing child differs)")
                 person_btn = gr.Button("Random found person", size="sm")
                 found_fam = gr.State(None)
             true_slot = gr.Radio(["none", *map(str, range(1, MAX_FAMILIES + 1))], value="none", visible=False)  # set by "Add real family"
@@ -404,12 +421,14 @@ with gr.Blocks(title="Silat — family search") as demo:
             slot_comps, group_ui = [], []
             for k in range(MAX_FAMILIES):
                 with gr.Group(visible=k == 0, elem_classes="sl-panel") as grp:
-                    name = gr.Textbox(show_label=False, placeholder=f"Family {k + 1} name")
+                    with gr.Row():
+                        name = gr.Textbox(show_label=False, placeholder=f"Family {k + 1} name", scale=3)
+                        fgender = gr.Radio(GENDERS, value="unknown", label="Missing child's gender", scale=4)
                     with gr.Row():
                         gal = [gr.Gallery(label=g, interactive=True, columns=3, rows=2, height=230, object_fit="cover",
                                           type="filepath", show_label=True) for g in GROUPS]
                 group_ui.append(grp)
-                slot_comps += [name, *gal]
+                slot_comps += [name, fgender, *gal]
             gr.HTML('<h2 class="sl-sec" style="margin-top:18px">Shortlist</h2>')
             out = gr.HTML(empty("Add the found person and at least one family, then choose Search families."))
             with gr.Accordion("How to read these scores", open=False):
@@ -423,9 +442,9 @@ with gr.Blocks(title="Silat — family search") as demo:
     fill = [n_vis, *group_ui, *slot_comps, true_slot]
     real_btn.click(add_real, [found_fam, n_vis, *slot_comps], fill)
     rand_btn.click(add_random, [found_fam, n_vis, *slot_comps], fill)
-    person_btn.click(random_person, None, [img, found_fam, true_slot])
+    person_btn.click(random_person, None, [img, found_gender, found_fam, true_slot])
     img.upload(lambda: None, None, found_fam)  # an uploaded photo has no known real family
-    go.click(lambda i, ts, *s: search(i, None if ts == "none" else ts, *s), [img, true_slot, *slot_comps], out)
+    go.click(lambda i, fg, ts, *s: search(i, fg, None if ts == "none" else ts, *s), [img, found_gender, true_slot, *slot_comps], out)
 
 if __name__ == "__main__":
     demo.launch(server_name="127.0.0.1", theme=THEME, css=CSS, js=APPLY_THEME, allowed_paths=[str(FIW)])
