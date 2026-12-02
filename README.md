@@ -108,7 +108,7 @@ Two Gradio apps, both local only. Nothing is uploaded or stored.
 
 | App | What it does |
 |---|---|
-| `python scripts/demo_real.py` | **Real scenario.** Upload a found person and families (father, mother and sibling photos), add random families, get a ranked shortlist with the actual faces and a similarity bar per photo. Light and dark theme, optional gender filter. |
+| `python scripts/demo_real.py` | **Real scenario.** Upload a found person and families (father, mother and sibling photos), add random families, get a ranked shortlist with the actual faces and a similarity bar per photo. Optional gender filter, optional search over the 85 FIW validation families, light and dark theme. |
 | `python scripts/demo_app.py` | **Evaluation replay.** Runs random cases from the evaluated protocol and reproduces the reported numbers. |
 
 ![Demo shortlist](docs/images/demo_shortlist.jpg)
@@ -117,6 +117,11 @@ Two Gradio apps, both local only. Nothing is uploaded or stored.
 
 [`test_cases/`](test_cases) holds six ready-made cases. Each has a found person and that person's real family; add the
 other families with the **Add random family** button. The demo and the folders never say which family is right.
+
+For a larger search, turn on **Also search the FIW validation families**. The found person is then ranked against the 85
+validation families as well as the ones you upload (they were never seen in training). Dataset families are tagged
+"dataset", the gender filter applies to them too, and a dataset family you also uploaded is left out so it is not
+listed twice. The result shows the chance level, for example about 12 % for top-10 among 85 families.
 See [test_cases/README.md](test_cases/README.md). Rebuild them with `python scripts/make_test_cases.py` (needs the FIW data).
 
 ## Quick start
