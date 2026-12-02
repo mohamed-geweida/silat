@@ -13,3 +13,5 @@ onnxruntime
 pyyaml
 jupyter
 gradio
+onnx
+onnx2torch
