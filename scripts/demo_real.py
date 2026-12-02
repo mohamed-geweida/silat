@@ -1,8 +1,8 @@
 """Real-scenario demo: upload a found person's photo and the photos of several families, get a ranked shortlist.
 
 Unlike demo_app.py (a replay of the evaluation), nothing here is pre-chosen: you supply the found person and the
-families (father / mother / sibling photos). Mark one family as "the true family" to test the system, and add
-random FIW validation families (never seen in training) with the buttons to test without your own photos.
+families (father / mother / sibling photos). The "Add random family" and "Random found person" buttons draw FIW
+validation families (never seen in training); nothing in the app knows which family is the true one.
 
 Encoder: the Phase 8 fine-tuned buffalo_l (data/models/ft_r50_last_stage.pt, flip TTA); falls back to frozen buffalo_l.
 Score: Phase 4 rule - mean over relatives of the mean similarity over their photos. Local only; uploads stay in memory
@@ -142,7 +142,7 @@ def gal_paths(items):
     return [i[0] if isinstance(i, (tuple, list)) else i for i in (items or [])]
 
 
-def search(img, found_gender, true_slot, *slots):
+def search(img, found_gender, *slots):
     if img is None:
         return empty("Add the found person's photo first.")
     q_e, q_crops, notes = face_embeddings([img])
@@ -169,11 +169,11 @@ def search(img, found_gender, true_slot, *slots):
         if s is None:
             warn.append(f"{name}: no usable face in any photo, skipped")
             continue
-        fams.append({"name": name, "score": s, "per": per, "faces": faces, "kind": "yours", "slot": str(k + 1)})
+        fams.append({"name": name, "score": s, "per": per, "faces": faces, "slot": str(k + 1)})
     if not fams and not excluded:
         return empty("Add at least one family with photos, then search again.")
     fams.sort(key=lambda f: -f["score"])
-    return render(fams, true_slot, q_crops[0], warn + notes, excluded, found_gender)
+    return render(fams, q_crops[0], warn + notes, excluded, found_gender)
 
 
 # ---------- results ----------
@@ -188,7 +188,7 @@ def tile(sim, payload):
             f'<span class="sl-meter"><i style="width:{w:.0f}%"></i></span><figcaption>{sim:.2f}</figcaption></figure>')
 
 
-def candidate(f, rank, is_true):
+def candidate(f, rank):
     cols = ""
     for g in GROUPS:
         faces = sorted(f["faces"].get(g, []), key=lambda t: -t[0])
@@ -198,43 +198,27 @@ def candidate(f, rank, is_true):
         more = f'<span class="sl-more">+{len(faces) - SHOW} more</span>' if len(faces) > SHOW else ""
         cols += (f'<section><h4>{g}<span>{f["per"][g]:.2f}</span></h4>'
                  f'<div class="sl-faces">{"".join(tile(s, p) for s, p in faces[:SHOW])}{more}</div></section>')
-    tag = {"yours": "your family", "decoy": "decoy"}[f["kind"]]
-    mark = '<span class="sl-tag mark">marked as true</span>' if is_true else ""
-    return (f'<article class="sl-cand{" is-true" if is_true else ""}"><header><span class="sl-rank">{rank}</span>'
-            f'<div class="sl-name"><h3>{html.escape(f["name"])}</h3><span class="sl-tag">{tag}</span>{mark}</div>'
+    return (f'<article class="sl-cand"><header><span class="sl-rank">{rank}</span>'
+            f'<div class="sl-name"><h3>{html.escape(f["name"])}</h3></div>'
             f'<div class="sl-score"><b>{f["score"]:.3f}</b><small>similarity</small></div></header>'
             f'<div class="sl-rel">{cols}</div></article>')
 
 
-def render(fams, true_slot, probe_crop, notes, excluded, found_gender):
+def render(fams, probe_crop, notes, excluded, found_gender):
     n = len(fams)
-    ranked = [(k + 1, f) for k, f in enumerate(fams)]
-    true = next(((r, f) for r, f in ranked if f["slot"] == true_slot), None)
-    shown = ranked[:10] + ([true] if true and true[0] > 10 else [])
+    shown = list(enumerate(fams, 1))[:10]
     med = float(np.median([f["score"] for f in fams])) if fams else 0.0
-    verdict = ""
-    if true:
-        r, f = true
-        rest = [g["score"] for _, g in ranked if g is not f]
-        margin = f" Its score is {f['score'] - max(rest):+.3f} against the strongest other family." if rest else ""
-        say = ("the <b>first candidate</b>." if r == 1 else
-               f"candidate <b>{r} of {n}</b>" + (", inside the top-10 shortlist." if r <= 10 else ", outside the top-10 shortlist (a miss)."))
-        verdict = f'<p class="sl-verdict {"good" if r == 1 else "ok" if r <= 10 else "bad"}">The family you marked as true ({html.escape(f["name"])}) is {say}{margin}</p>'
-    gone = next((e for e in excluded if e["slot"] == true_slot), None)
-    if gone:
-        verdict = (f'<p class="sl-verdict bad">The family you marked as true ({html.escape(gone["name"])}) was removed by the gender filter: '
-                   f'its missing child is {gone["gender"]}, the found person is {found_gender}. Check the gender fields.</p>')
+    extra = ""
     if excluded:
         names = ", ".join(html.escape(e["name"]) for e in excluded)
-        notes = [*notes]
-        verdict += f'<p class="sl-warn">Gender filter ({found_gender}) removed {len(excluded)} famil{"y" if len(excluded) == 1 else "ies"}: {names}.</p>'
+        extra = f'<p class="sl-warn">Gender filter ({found_gender}) removed {len(excluded)} famil{"y" if len(excluded) == 1 else "ies"}: {names}.</p>'
     warn = f'<p class="sl-warn">{"; ".join(html.escape(w) for w in notes)}</p>' if notes else ""
     head = (f'<div class="sl-probe"><figure><img src="{uri(probe_crop, 112)}" alt="Found person, aligned face" width="112" height="112">'
             f'<figcaption>Found person</figcaption></figure><div><h2>{n} families compared</h2>'
             + (f'<p>Median similarity {med:.2f}. Unrelated people usually land between 0.00 and 0.10, so a high score is a '
                f'reason to look closer, not a match.</p>' if n else '<p>No family is left to compare.</p>')
-            + f'{verdict}{warn}</div></div>')
-    return head + "".join(candidate(f, r, bool(true) and f is true[1]) for r, f in shown)
+            + f'{extra}{warn}</div></div>')
+    return head + "".join(candidate(f, r) for r, f in shown)
 
 
 # ---------- sample people and families ----------
@@ -247,34 +231,26 @@ def group_vis(n):
     return [gr.update(visible=k < n) for k in range(MAX_FAMILIES)]
 
 
-def put_family(n, slots, fam, label, mark):
+def put_family(n, slots, fam, label):
     """Fill the first empty visible family slot (or reveal a new one) with FIW family `fam`."""
     k = next((k for k in range(n) if not any(gal_paths(g) for g in slots[SLOT * k + 2:SLOT * k + 5])), n)
     ups = [gr.update() for _ in slots]
     if k >= MAX_FAMILIES:
         gr.Warning(f"All {MAX_FAMILIES} family slots are in use. Clear one first.")
-        return [n, *group_vis(n), *ups, gr.update()]
+        return [n, *group_vis(n), *ups]
     ups[SLOT * k:SLOT * k + SLOT] = [f"{fam} ({label})", {"M": "male", "F": "female"}.get(DECOYS[fam]["gender"], "unknown"), *pick_faces(fam)]
     n = max(n, k + 1)
-    return [n, *group_vis(n), *ups, str(k + 1) if mark else gr.update()]
+    return [n, *group_vis(n), *ups]
 
 
 def random_person():
     fam, path, g = random.choice(SAMPLES)
-    return cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB), {"M": "male", "F": "female"}.get(g, "unknown"), fam, "none"
+    return cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB), {"M": "male", "F": "female"}.get(g, "unknown")
 
 
-def add_real(fam, n, *slots):
-    if not fam:
-        gr.Warning("Pick a random found person first. The real family is only known for sample people.")
-        return [n, *group_vis(n), *[gr.update() for _ in slots], gr.update()]
-    return put_family(n, slots, fam, "real", True)
-
-
-def add_random(fam, n, *slots):
+def add_random(n, *slots):
     used = " ".join(str(x) for x in slots[::SLOT])
-    pool = [f for f in DECOYS if f != fam and f not in used]
-    return put_family(n, slots, random.choice(pool), "random", False)
+    return put_family(n, slots, random.choice([f for f in DECOYS if f not in used]), "random")
 
 
 # ---------- layout ----------
@@ -407,15 +383,12 @@ with gr.Blocks(title="Silat — family search") as demo:
                 img = gr.Image(show_label=False, type="numpy", height=230, sources=["upload", "clipboard"])
                 found_gender = gr.Radio(GENDERS, value="unknown", label="Gender, if known (removes families whose missing child differs)")
                 person_btn = gr.Button("Random found person", size="sm")
-                found_fam = gr.State(None)
-            true_slot = gr.Radio(["none", *map(str, range(1, MAX_FAMILIES + 1))], value="none", visible=False)  # set by "Add real family"
             go = gr.Button("Search families", variant="primary", size="lg", elem_classes="sl-go")
         with gr.Column(scale=8, min_width=420):
             gr.HTML('<h2 class="sl-sec">Families to search</h2><p class="sl-help">Add the photos you have for each family. '
                     'Several photos of the same person are averaged.</p>')
             n_vis = gr.State(1)
             with gr.Row(elem_classes="sl-actions"):
-                real_btn = gr.Button("Add real family", size="sm")
                 rand_btn = gr.Button("Add random family", size="sm")
                 add_btn = gr.Button("Add empty family", size="sm")
             slot_comps, group_ui = [], []
@@ -439,12 +412,10 @@ with gr.Blocks(title="Silat — family search") as demo:
         return [n, *[gr.update(visible=k < n) for k in range(MAX_FAMILIES)]]
 
     add_btn.click(add_family, n_vis, [n_vis, *group_ui])
-    fill = [n_vis, *group_ui, *slot_comps, true_slot]
-    real_btn.click(add_real, [found_fam, n_vis, *slot_comps], fill)
-    rand_btn.click(add_random, [found_fam, n_vis, *slot_comps], fill)
-    person_btn.click(random_person, None, [img, found_gender, found_fam, true_slot])
-    img.upload(lambda: None, None, found_fam)  # an uploaded photo has no known real family
-    go.click(lambda i, fg, ts, *s: search(i, fg, None if ts == "none" else ts, *s), [img, found_gender, true_slot, *slot_comps], out)
+    fill = [n_vis, *group_ui, *slot_comps]
+    rand_btn.click(add_random, [n_vis, *slot_comps], fill)
+    person_btn.click(random_person, None, [img, found_gender])
+    go.click(search, [img, found_gender, *slot_comps], out)
 
 if __name__ == "__main__":
-    demo.launch(server_name="127.0.0.1", theme=THEME, css=CSS, js=APPLY_THEME, allowed_paths=[str(FIW)])
+    demo.launch(server_name="127.0.0.1", theme=THEME, css=CSS, js=APPLY_THEME, allowed_paths=[str(FIW), str(ROOT / "test_cases")])
