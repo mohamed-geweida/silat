@@ -186,9 +186,8 @@ photos of each searching family (father, mother, siblings) and gets a ranked sho
 - **Test cases:** `test_cases/` has six cases, each a found person plus that person's real family (two photos each of
   father, mother and siblings) from FIW validation families; `scripts/make_test_cases.py` rebuilds them (fixed seed).
 
-Sanity check on the six cases, scored by the demo's own pipeline against all 85 validation families (the case's own
-dataset copy counted among them, which can only push it down): the real family ranks first in 3 cases and within the top
-4 in all 6 (top 2 in all 6 with the gender filter). This is a smoke test, not an accuracy estimate: six cases is
+Sanity check on the six cases, scored by the demo's own pipeline against all 85 validation families (the dataset copy of the case's own family left out, as in the app): the real family ranks first in 5 cases and within the top
+4 in all 6; with the gender filter it is first in 5 and second in the sixth (`results/test_cases_check.json`). This is a smoke test, not an accuracy estimate: six cases is
 too few, and the families are validation families that were also used to make choices, so it is not a held-out test.
 
 ## 6. Egypt study (RQ7) — **TODO (student)**
@@ -211,7 +210,7 @@ the small sample honestly.
   82.3% is above published numbers and was leakage-checked once; Phases 4–5 were not re-run on the fine-tuned encoder; ages are
   estimates; the "childhood photo" is a proxy; KinFaceW-I and age datasets are pending.
 - **Demo data:** the demo's test cases and dataset search use FIW validation families, so they are demonstrations, not a
-  held-out evaluation. The case folders contain FIW research-dataset faces (research use only); the app keeps uploads in
+  held-out evaluation. The case folders contain FIW research-dataset faces; the app keeps uploads in
   memory and its upload cache is cleared every few minutes.
 - **Privacy:** no real missing-children data; volunteer photos stay local and are deleted after grading.
 

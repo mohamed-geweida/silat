@@ -1,0 +1,72 @@
+{
+ "threshold_duplicate_cosine": 0.99,
+ "cases": [
+  {
+   "case": "case_01",
+   "score": 0.2552,
+   "gender_found": "male",
+   "gender_family": "male",
+   "families_no_filter": 85,
+   "rank_no_filter": 1,
+   "families_gender_filter": 40,
+   "rank_gender_filter": 1
+  },
+  {
+   "case": "case_02",
+   "score": 0.205,
+   "gender_found": "male",
+   "gender_family": "male",
+   "families_no_filter": 85,
+   "rank_no_filter": 1,
+   "families_gender_filter": 40,
+   "rank_gender_filter": 1
+  },
+  {
+   "case": "case_03",
+   "score": 0.2038,
+   "gender_found": "female",
+   "gender_family": "female",
+   "families_no_filter": 85,
+   "rank_no_filter": 4,
+   "families_gender_filter": 45,
+   "rank_gender_filter": 2
+  },
+  {
+   "case": "case_04",
+   "score": 0.2338,
+   "gender_found": "male",
+   "gender_family": "male",
+   "families_no_filter": 85,
+   "rank_no_filter": 1,
+   "families_gender_filter": 40,
+   "rank_gender_filter": 1
+  },
+  {
+   "case": "case_05",
+   "score": 0.3278,
+   "gender_found": "female",
+   "gender_family": "female",
+   "families_no_filter": 85,
+   "rank_no_filter": 1,
+   "families_gender_filter": 45,
+   "rank_gender_filter": 1
+  },
+  {
+   "case": "case_06",
+   "score": 0.2733,
+   "gender_found": "male",
+   "gender_family": "male",
+   "families_no_filter": 85,
+   "rank_no_filter": 1,
+   "families_gender_filter": 40,
+   "rank_gender_filter": 1
+  }
+ ],
+ "summary": {
+  "cases": 6,
+  "first_no_filter": 5,
+  "top10_no_filter": 6,
+  "first_gender_filter": 5,
+  "top10_gender_filter": 6
+ }
+}

@@ -1,0 +1,10 @@
+\begin{tabular}{llrl}
+\toprule
+Step & Validation result & Gain, 95\,\% CI & Decision \\
+\midrule
+Flip test-time augmentation & AUC 0.8060 $\to$ 0.8084 & [+0.0009, +0.0041] & kept \\
+Cohort s-norm ($k=10$) & AUC 0.8084 $\to$ 0.8044 & [$-$0.0071, $-$0.0005] & dropped \\
+Learned family score & rung-5 mAP 0.800 $\to$ 0.877 & [+0.038, +0.116] & kept \\
+Fine-tuned last stage & AUC 0.8084 $\to$ 0.9063 & [+0.0871, +0.1115] & kept \\
+\bottomrule
+\end{tabular}

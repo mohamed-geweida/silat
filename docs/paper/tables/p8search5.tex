@@ -1,0 +1,11 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Scorer & Top-1 & Top-5 & Top-10 & mAP & AUC \\
+\midrule
+Frozen, cosine (Phase 4) & 0.700 & 0.895 & 0.946 & 0.786 & 0.957 \\
+Frozen + flip, cosine & 0.709 & 0.900 & 0.941 & 0.800 & 0.960 \\
+Frozen + flip, learned family score & 0.818 & 0.946 & 0.959 & 0.877 & 0.975 \\
+Fine-tuned, cosine & 0.795 & 0.932 & 0.977 & 0.861 & 0.980 \\
+Fine-tuned, learned family score & 0.818 & 0.955 & 0.982 & 0.876 & 0.983 \\
+\bottomrule
+\end{tabular}

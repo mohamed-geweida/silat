@@ -386,7 +386,7 @@ faces; accuracy on Egyptian families has not been measured yet. A high score mea
 Encoder: {ENC_NAME}. Sample and random families are FIW validation families the encoder never trained on.
 """
 
-with gr.Blocks(title="Silat — family search") as demo:
+with gr.Blocks(title="Silat — family search", delete_cache=(60, 300)) as demo:
     with gr.Row(elem_classes="sl-top"):
         gr.HTML('<header class="sl-brand"><div><h1>Silat</h1><p>Compare a found person with the photos of searching families '
                 'and get a shortlist of families to check.</p></div>'

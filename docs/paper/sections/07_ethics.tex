@@ -1,0 +1,32 @@
+\section{Ethics, privacy and risks}
+\label{sec:ethics}
+
+\silat{} deals with faces, families and missing children, so the project follows fixed rules in addition to the technical ones.
+
+\subsection{Principles}
+
+\begin{enumerate}
+  \item \textbf{Shortlist, not verdict.} Every output is worded as ``candidate families to check''. Identity is confirmed only by DNA and the authorities. The application states this on its first screen and under every result.
+  \item \textbf{No real missing-children data.} Photos from missing-children pages or social media are not scraped or used. Only public research data sets and consented volunteers are used; all families in this report come from FIW.
+  \item \textbf{Consent first.} Every Egyptian volunteer, and a parent or guardian for a minor, signs a consent form before any photo is collected.
+  \item \textbf{Minimal data.} Only the photos that are needed are collected, stored locally, and identified by codes instead of names.
+  \item \textbf{Delete after use.} Volunteer photos and their embeddings are deleted after grading.
+  \item \textbf{No publication of volunteer faces} in a report, slides or demonstration unless the person agrees in writing. The faces shown in this report are from the FIW research data, not from volunteers.
+\end{enumerate}
+Credentials and embeddings of real people are never committed to the code repository, and volunteer photos never will be. The project's working rule also says not to commit face images; as a deliberate exception, the repository contains FIW research-data faces in the test cases of Section~\ref{sec:testcases} and in screenshots of the demonstration.
+
+\subsection{Consent material}
+
+A bilingual (Arabic and English) consent form and a collection guide were drafted for the Egyptian study. The form covers the project's purpose and that it is a student project, which photos are collected and how they are stored, who may see them (the student team and the supervisor only),
+that they will not be published without separate agreement, that they will be deleted after grading and by when, the right to withdraw at any time, contact details, and signatures (with a guardian's signature for anyone under 18).
+The form is a draft: it has not yet been reviewed with the supervisor, and no volunteer data exist.
+
+\subsection{Known risks}
+
+\begin{itemize}
+  \item \textbf{False hope.} A wrong family ranked high could cause real distress. This is why output is a shortlist, why the confidence analysis (Section~\ref{sec:phase5b}) supports showing a short list only when the margin between the first and second family is large, and why DNA confirmation is always required.
+  \item \textbf{Non-biological families.} Adoption, step-parents and half-siblings break the assumption that relatives look alike.
+  \item \textbf{Misuse.} The same technique could be used in paternity disputes or to expose private family relations. The project is scoped to consented missing-person search only.
+  \item \textbf{Bias.} Public kinship data sets are mostly Western and, in FIW, mostly adult (Section~\ref{sec:data}); lower accuracy on Egyptian faces would be a finding to report, not to hide.
+  \item \textbf{Small sample.} Any Egyptian evaluation will have few families, so its results will be indicative rather than conclusive.
+\end{itemize}

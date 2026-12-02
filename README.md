@@ -188,5 +188,5 @@ Non-negotiable rules, in full in [docs/ETHICS.md](docs/ETHICS.md):
 
 ## Credits
 
-- **Families in the Wild (FIW)**, research dataset for kinship recognition. Research use only.
+- **Families in the Wild (FIW)**, research dataset for kinship recognition.
 - **InsightFace** `buffalo_l` (ArcFace) for detection, alignment and the pretrained encoder.

@@ -1,0 +1,129 @@
+\section{Data and evaluation protocol}
+\label{sec:data}
+
+\subsection{Data sets}
+
+\paragraph{Families in the Wild (FIW).}
+The labelled FIW data come from the Kaggle competition \emph{Recognizing Faces in the Wild}~\cite{kaggle2020rfiw}, whose files provide
+(i) a labelled pool of 20{,}080 face images of 786 families, organised as family / member / photo; (ii) lists of positive member
+pairs for each of the 11 relation types (6{,}433 pairs, positives only); and (iii) a blind \emph{private test} of 4{,}949 anonymised
+face images with 11 relation lists of 99{,}962 pairs, balanced 50\,\% kin and 50\,\% non-kin, with labels. All faces are 224\,$\times$\,224 pixel crops.
+The original FIW release describes 1{,}000 families and 11{,}163 photos~\cite{robinson2016fiw}; we have not established how the 786-family pool of
+the Kaggle copy relates to those 1{,}000 families, and all counts in this report refer to the Kaggle copy.
+The median member has 4 images and the median family has 4 members with images (Figure~\ref{fig:fiwstats}); 10 pool families (8 training, 2 validation) have no images.
+A further set of files from an earlier (2019) Kaggle competition shipped with the download was quarantined and never used: 1{,}717 of its
+images are byte-identical to private test faces, and 104 of its 470 families are outside the 786-family pool, so training on it
+would leak test data.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fiw_images_members}
+\caption{Distribution of images per member (left) and members with images per family (right) in the training and validation splits.
+The two splits have similar distributions.}
+\label{fig:fiwstats}
+\end{figure}
+
+\paragraph{Data not used.}
+KinFaceW-I (planned as a second test set), UB KinFace~\cite{shao2011ubkinface}, FG-NET and AgeDB~\cite{moschoglou2017agedb} were planned for
+cross-dataset and age-gap experiments but were not obtained; the corresponding experiments are listed as future work
+(Section~\ref{sec:limits}). No Egyptian family data have been collected.
+
+\subsection{Splits}
+
+The official FIW competition provides a test set but, in the files available to us, no validation list; we searched the competition
+data, the FIW challenge repository and the project pages and found none. We therefore split the 786 labelled families into
+training and validation with a seeded 80/20 \emph{family-disjoint} split (seed 42), and use the official private test unchanged so that
+test numbers compare with published work. Table~\ref{tab:splits} gives the sizes and Table~\ref{tab:relations} and Figure~\ref{fig:pairsrel} the pairs per relation.
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/splits}
+\caption{Size of each split. Members are the people in a family; ``source photos'' are the distinct original photographs from which the
+face crops were taken. Test faces are anonymised, so their families and photos are unknown.}
+\label{tab:splits}
+\end{table}
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/relations}
+\caption{Pairs per relation. Training and validation counts are listed positive member pairs (negatives are sampled);
+test pairs are balanced. fd, fs, md, ms: father or mother with daughter or son; bb, ss, sibs: brother--brother, sister--sister,
+brother--sister; gfgd, gfgs, gmgd, gmgs: grandparent--grandchild.}
+\label{tab:relations}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fiw_pairs_per_relation}
+\caption{Positive member pairs per relation in training and validation (left) and official test pairs per relation (right). Grandparent
+relations have far fewer pairs than parent--child and sibling relations.}
+\label{fig:pairsrel}
+\end{figure}
+
+\subsection{Leakage controls}
+\label{sec:leakage-rules}
+
+Because kinship benchmarks are known to contain shortcuts (Section~\ref{sec:related}), every experiment follows these rules.
+\begin{enumerate}
+  \item \textbf{Family-disjoint splits.} No family appears in more than one of train, validation and test. For training and validation this
+        is asserted in code (zero overlapping families).
+  \item \textbf{No same-photo pairs.} Two faces taken from the same original photograph (same photo identifier) are never paired in training or
+        validation. Between 2\,\% and 10\,\% of the positive image pairs per relation come from the same photo (3--10\,\% in training, 0--7\,\% in validation), so
+        this filter matters. The anonymised test faces carry no photo identifier, so the rule cannot be applied there; a consequence is
+        that sibling scores on the test set may partly reflect shared-photo cues (Section~\ref{sec:limits}).
+  \item \textbf{No tuning on test.} Thresholds, hyperparameters and the choice between methods are made on validation or training data only, and the
+        official test is scored once per final setup.
+  \item \textbf{Test--pool overlap check.} Exact duplicates between the pool and the test faces were looked for by hash (none in the
+        labelled pool). Because identical people can appear under different images, we also compare embeddings: a test face is flagged if its nearest pool
+        face is closer than the 99.9th percentile of the nearest-training-face distance of validation faces, a reference that is disjoint by construction.
+        For the frozen encoder 66 of 4{,}947 test faces (1.3\,\%) are flagged, against about 4.9 expected by chance, and they belong to
+        11 families; removing the test pairs that touch them changes accuracy by less than 0.1 percentage points. The check is repeated for the
+        fine-tuned encoder in Section~\ref{sec:phase8}.
+  \item \textbf{Realism check.} Results far above the published range (about 78--80\,\% verification) trigger a leakage investigation before they are reported.
+\end{enumerate}
+
+\subsection{Face detection and alignment}
+
+Every face is detected and aligned with the SCRFD detector of the \code{buffalo_l} pack: the 224\,$\times$\,224 crop is padded by 64 pixels,
+the most central face with detector score at least 0.5 is kept, and a five-point similarity transform gives a $112 \times 112$ crop. Table~\ref{tab:align}
+shows the success rate on a random sample of 1{,}000 faces per set (seed 42): 100.0\,\% in training and 99.9\,\% in validation and test.
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/alignment}
+\caption{Detection and alignment success on 1{,}000 randomly sampled faces per set. ``Several faces'' counts crops in which the detector
+found more than one face (the most central is used).}
+\label{tab:align}
+\end{table}
+
+\subsection{Family-search protocol}
+\label{sec:searchprotocol}
+
+The Kaggle copy has no official tri-subject or search lists and the test faces are anonymised, so family search cannot be evaluated on the official test.
+We define our own protocol on the 157 validation families; training families are used to make choices. It is defined as follows.
+\begin{itemize}
+  \item \textbf{Roles.} The public relation lists give each child's father and mother (fd, fs, md, ms), everyone's gender, and the siblings (bb, ss, sibs).
+        FIW contains no ages, so only a gender filter can be simulated.
+  \item \textbf{Gallery.} A child is \emph{eligible} if the child, both parents and at least one sibling have faces. Eighty-five validation families
+        have an eligible child. Each of the 85 families declares one eligible child (chosen with a fixed seed) as missing. The family's evidence is
+        that child's parents and siblings, never the child.
+  \item \textbf{Probes.} Every eligible validation child is a probe (243 in all), represented by one seeded photo; the probe's family is the one that declares the child.
+  \item \textbf{Strict photo rule.} Any relative face taken from a photo that also contains the probe is removed from the evidence, since a found person is never in the family's
+        photos of that moment. Under this rule 235 of the 243 probes lose at least one sibling face that was cropped from a group photo containing them.
+        A weaker rule that removes only the probe's own photo is reported as a sensitivity check.
+  \item \textbf{Evaluated probes.} Twenty-three probes whose own family keeps no usable evidence after the strict rule are not evaluated, leaving 220 probes. The same
+        220 probes are used for every evidence rung and every scorer. (Counting such probes would rank the true family last for reasons unrelated to the model.)
+  \item \textbf{Metrics.} For a probe, the rank $r$ of the true family among the $n$ gallery families gives top-$k$ (rank at most $k$) and average precision $1/r$,
+        because exactly one family is relevant; mAP is the mean of $1/r$. Search AUC is the mean fraction of wrong families that the true family
+        beats, $1-(r-1)/(n-1)$, which is comparable to a pair-level AUC. The exact random-chance values for a gallery of size $n$ are $k/n$ for top-$k$ and $H_n/n$ for mAP
+        ($H_n$ the harmonic number), averaged over probes when $n$ varies; for $n=85$ they are 0.118 (top-10) and 0.059 (mAP).
+  \item \textbf{Uncertainty.} Confidence intervals are 95\,\% percentile intervals from 1{,}000 bootstrap resamples of \emph{families} (probes of one family stay together),
+        paired when two methods are compared on the same probes.
+\end{itemize}
+The validation families used as gallery and probes were also used for early stopping and threshold selection in Phase 3 and for the keep-or-drop decisions of
+Phase 8, so the search numbers are not an untouched test; this is discussed in Section~\ref{sec:limits}.
+
+\subsection{Ages}
+
+FIW has no age labels. For the age experiments (Section~\ref{sec:phase5}) we estimate the age of every pool face with the gender-and-age model of the \code{buffalo_l} pack.
+The estimates are noisy (about $\pm 8$ years): the median estimated age is 40 years and only 3.1\,\% of faces are estimated to be under 18, so FIW ``young'' photos are mostly adult photos.

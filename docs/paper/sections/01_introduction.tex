@@ -1,0 +1,74 @@
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Motivation}
+
+In Egypt, families of missing children search largely through volunteer initiatives that circulate photos online.
+CBS News reported in December 2022 that the Facebook group ``Missing Children'', founded in 2015 by Rami el-Gebali, had almost
+two million followers and 7{,}000 volunteers, that it had helped resolve more than 3{,}000 cases, and that about 8{,}000 people
+reported missing were still being searched for~\cite{cbs2022missing}. The same report describes a man who was reunited with his mother
+44 years after his father had told her that their baby had died: old photos of his mother, found by an aunt, were passed on to
+the group, and she was located through the group's page within 24 hours of his story being posted~\cite{cbs2022missing}.
+In cases like this one, volunteers compare faces by eye. The photo a family kept usually shows a small child, while the
+person who is found is a teenager or an adult.
+
+Automatic face recognition is the obvious tool, but it degrades with the time between photos, and children are the hardest
+case. On the Young Face Aging (YFA) database, which follows children aged 3 to 18 for up to eight years, the average
+true-accept rate at a false-accept rate of 0.1\,\% is 98.52\,\% at a two-year gap, 95.68\,\% at four years, 87.24\,\% at six years
+and 71.32\,\% at eight years, with the largest drop for children aged 3--5 years~\cite{singh2024longitudinal}. Section~\ref{sec:related}
+reviews this literature in more detail.
+
+\subsection{Idea}
+
+A child's face changes a great deal, but the faces of their parents and siblings change much less. \silat{} (Arabic for ``bond''
+or ``family tie'') therefore asks a different question from face matching: \emph{given the found person's face, which searching
+family looks most like the person's relatives?} Parents and siblings are photographed now, so their resemblance to the found
+person does not age away, and every extra photo of every relative is further evidence. The system combines
+\begin{itemize}
+  \item the faces of both parents and of the siblings,
+  \item all available photos of each relative, and
+  \item simple metadata filters (here, the gender of the missing child),
+\end{itemize}
+and returns a ranked \emph{shortlist of candidate families to check}. It never declares a match: identity is confirmed only by DNA
+and the authorities (Section~\ref{sec:ethics}).
+
+\subsection{Contributions}
+
+\begin{enumerate}
+  \item A family-level search method that pools evidence from parents, siblings and all their photos, with a measured
+        contribution for each evidence source (Section~\ref{sec:results}).
+  \item An evaluation protocol designed to prevent leakage: family-disjoint splits, no pair built from the same source photograph,
+        a strict rule that removes any relative photo that also contains the probe, paired family-bootstrap confidence intervals, and
+        a leakage check whenever a result is unexpectedly high (Section~\ref{sec:data}).
+  \item Fine-tuning of the last ResNet stage of a pretrained ArcFace-style encoder on training families, which raises kinship-verification
+        accuracy on the official FIW test from 75.8\,\% to 82.3\,\% and improves family search, with the gain reproduced across seeds
+        and learning rates (Section~\ref{sec:phase8}).
+  \item Negative results reported in full: classifier heads trained from scratch memorise the training identities, cohort score
+        normalisation hurts, and age-matched comparison gives no measurable benefit on FIW (Sections~\ref{sec:phase3}, \ref{sec:phase8},
+        \ref{sec:phase5}).
+  \item A local demonstration application and a set of test cases that let a reviewer try the system on their own found person and
+        families, designed so that nothing in the application knows which family is the right one (Section~\ref{sec:system}).
+\end{enumerate}
+
+\subsection{Research questions}
+
+The study is organised around seven questions.
+\begin{description}[leftmargin=2.2cm,style=sameline]
+  \item[RQ1] How well do off-the-shelf face embeddings capture kinship on FIW?
+  \item[RQ2] How much does training improve over that baseline, per relation?
+  \item[RQ3] How much do both parents and siblings improve over one parent?
+  \item[RQ4] Does comparing faces photographed at similar ages beat comparing a child with an adult parent?
+  \item[RQ5] Does fusing an old childhood photo with kinship beat either alone?
+  \item[RQ6] With filtering and all evidence, how often is the true family in the top 10?
+  \item[RQ7] Does performance hold on Egyptian families?
+\end{description}
+RQ1 to RQ6 are answered with FIW data. RQ7 requires a consented set of Egyptian families that has not been collected; it is
+therefore not answered here (Section~\ref{sec:limits}).
+
+\subsection{Structure of this report}
+
+Section~\ref{sec:related} reviews related work. Section~\ref{sec:data} describes the data and the evaluation rules and
+Section~\ref{sec:method} the method. Section~\ref{sec:results} reports the experiments, Section~\ref{sec:system} the
+demonstration application, Section~\ref{sec:ethics} the ethical rules, Section~\ref{sec:limits} the limitations and future work,
+and Section~\ref{sec:conclusion} concludes. The appendices give hyperparameters, complete tables, the index of result files and the
+commands that reproduce every result.

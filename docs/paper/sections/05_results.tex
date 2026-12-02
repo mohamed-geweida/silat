@@ -1,0 +1,302 @@
+\section{Experiments and results}
+\label{sec:results}
+
+All numbers in this section are read from the result files listed in Appendix~\ref{app:files} and all tables are generated from them.
+Unless stated otherwise, verification is evaluated on the official FIW private test (99{,}962 pairs, accuracy at the validation threshold) and search on the 85 validation
+families with 220 probes under the strict photo rule (Section~\ref{sec:searchprotocol}).
+
+\subsection{RQ1: frozen face embeddings as a kinship score}
+\label{sec:phase2}
+
+With the frozen ArcFace-style encoder and cosine similarity, the global threshold chosen on validation is 0.060. On the official test this gives
+\textbf{75.8\,\% accuracy and AUC 0.839} (chance 50\,\%); the mean of the 11 per-relation accuracies is 71.8\,\%. Table~\ref{tab:phase2} gives the per-relation results and
+Figure~\ref{fig:scoredist} the score distributions. Siblings are the easiest relations (brother--brother 87.3\,\%, sister--sister 82.1\,\%) and the four grandparent--grandchild relations the hardest (58.7--66.9\,\%),
+consistent with the larger age gap and the small number of grandparent pairs (Table~\ref{tab:relations}). The frozen encoder was trained to separate \emph{different} people, including relatives,
+yet it already carries most of the kinship signal that these experiments can recover. A caveat applies to siblings: the anonymised test faces carry no photo identifier, so same-photo pairs
+cannot be removed there and the sibling scores may partly reflect shared-photo cues.
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/phase2}
+\caption{Frozen encoder with cosine similarity, validation and official test results per relation. The test threshold is the global threshold chosen on validation (0.060).}
+\label{tab:phase2}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{phase2_score_dist}
+\caption{Cosine similarity of kin and non-kin test pairs per relation for the frozen encoder; the dashed line is the validation threshold (0.060).
+Kin pairs are shifted to the right of non-kin pairs for every relation, but the distributions overlap strongly for grandparent relations.}
+\label{fig:scoredist}
+\end{figure}
+
+\subsection{RQ2: training a kinship head on frozen embeddings}
+\label{sec:phase3}
+
+We trained six heads on the cached embeddings of training families (Section~\ref{sec:method-p3}) and chose between them on validation. Table~\ref{tab:phase3} shows the result.
+Heads trained from random initialisation lose to the plain cosine on validation (AUC 0.797 for the MLP, 0.804 with a relation input, 0.754 for the metric projection, against 0.806 for cosine); they peak after two to three epochs and then
+memorise the roughly 3{,}000 training identities. Heads that \emph{start at the cosine baseline} and learn a correction do better: the identity-initialised projection reaches validation AUC 0.816, a gain of
++0.010 (95\,\% CI +0.007 to +0.014) over cosine, and was chosen on validation. On the test it gives 76.4\,\% accuracy and AUC 0.845 against 75.8\,\% and 0.839; without the 66 test faces flagged by the overlap check it gives 76.3\,\%.
+\emph{Answer to RQ2:} a head on frozen embeddings adds only about half a point of accuracy. Figure~\ref{fig:roc} compares the two scorers per relation; the curves nearly coincide. Larger gains require changing the encoder (Section~\ref{sec:phase8}).
+
+\begin{table}[t]
+\centering\tablesize
+\
+\resizebox{\textwidth}{!}{\input{tables/phase3}}
+\caption{Kinship heads on frozen embeddings. The validation AUC gain is relative to cosine, with a paired family-bootstrap 95\,\% confidence interval. The head chosen on validation is
+the identity-initialised projection.}
+\label{tab:phase3}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{phase3_roc}
+\caption{ROC curves on the official test for the frozen cosine and the chosen head, overall and per relation. The curves nearly coincide, in line with a gain of about half an accuracy point.}
+\label{fig:roc}
+\end{figure}
+
+\subsection{RQ3 and RQ6: the evidence ladder for family search}
+\label{sec:phase4}
+
+Table~\ref{tab:ladder} and Figure~\ref{fig:ladder} show family search with the frozen cosine score as evidence is added. With one parent and one photo, the true family is in the top 10 for half of the probes
+(0.500, against 0.118 by chance). Adding the second parent raises top-10 accuracy to 0.664, siblings to 0.859, all photos to 0.900, and the gender filter to 0.946 (chance 0.233 because the gallery is halved).
+Every step is a significant gain in mAP (Table~\ref{tab:ladderci}); siblings give the largest single gain in mAP (+0.128 to +0.242), and the gender filter, though cheap, adds +0.041 to +0.081.
+\emph{Answer to RQ3 and RQ6:} with all evidence and the gender filter, the true family is in the top 10 for 94.6\,\% of probes with the frozen encoder, and top-1 is 0.700.
+
+\begin{table}[t]
+\centering\tablesize
+\
+\resizebox{\textwidth}{!}{\input{tables/phase4_ladder}}
+\caption{Family search with the frozen cosine score, 85 validation families, 220 probes, strict photo rule. ``Gallery'' is the mean number of families ranked (43 after the gender filter). AUC is the search AUC defined in Section~\ref{sec:searchprotocol}.}
+\label{tab:ladder}
+\end{table}
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/phase4_ci}
+\caption{Gain of each evidence step over the previous one (frozen cosine), with paired family-bootstrap 95\,\% confidence intervals. No interval includes zero.}
+\label{tab:ladderci}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{phase4_ladder}
+\caption{Top-10 accuracy on the evidence ladder for the frozen cosine score (blue) and the identity-initialised head (orange); the dashed line is random chance. The two scorers are within noise of each other.}
+\label{fig:ladder}
+\end{figure}
+
+\paragraph{Tri-subject verification.}
+Using father and mother together to score a child gives AUC 0.842 on 428 validation triplets (same-gender negatives), against 0.782 for the father alone and 0.762 for the mother alone (Table~\ref{tab:tri}); the identity-initialised head gives 0.859, 0.794 and 0.789.
+Two parents are therefore more informative than one, which agrees with the ladder.
+
+\begin{table}[t]
+\centering\tablesize
+\resizebox{\textwidth}{!}{\input{tables/tri_subject}}
+\caption{Tri-subject verification on validation triplets (one photo per person, no shared source photo). Accuracy is at the threshold chosen on training families.}
+\label{tab:tri}
+\end{table}
+
+\paragraph{Checks before trusting the numbers.}
+Search numbers at the family level are far above the published face-level search mAP of 0.18 (Table~\ref{tab:rfiw}), so we ran checks before reporting them.
+(i) \emph{Harness fairness}: the rung-1 search AUC (0.794) is in line with the pair-level parent AUC (0.76--0.80), and the rung-2 search AUC (0.864) with the tri-subject AUC (0.842).
+(ii) \emph{Literature-style retrieval}: ranking all 3{,}094 validation faces for the same 220 probes, with the probe's relatives as the relevant faces, gives mAP 0.146 (Table~\ref{tab:facelevel}), in line with the published figure; the family-level numbers come from a
+different and easier task (one relevant family among 85, with pooled evidence), not from leakage, and the two must not be compared.
+(iii) \emph{No identity duplicates}: for the probes, the best sibling image has a median cosine of 0.25 to the probe, while another photo of the same child has 0.47.
+(iv) \emph{Photo rule}: with the weaker rule that removes only the probe's own photo, evaluated on its own set of 240 probes, rung-5 top-10 is 0.950 and mAP 0.817, against 0.946 and 0.786 under the strict rule (Table~\ref{tab:nonstrict}, Appendix~\ref{app:tables}).
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/face_level}
+\caption{Face-level retrieval in the style of RFIW T-3: every validation face is in the gallery and the probe's relatives are the relevant faces (strict rule).}
+\label{tab:facelevel}
+\end{table}
+
+\subsection{RQ4: age-matched comparison}
+\label{sec:phase5}
+
+If a family has childhood photos of its parents, comparing the found person with a parent photographed at a similar age might work better than comparing a child with an adult parent. FIW has no ages, so we used estimated ages (Section~\ref{sec:data}).
+For 295 child--parent pairs from 78 families, the parent photo of the most similar estimated age (median gap 3 years) gives AUC 0.820, against 0.809 for the photo with the largest gap (median 27 years); the paired gain is $-0.021$ to $+0.045$ (Table~\ref{tab:rq4}), so there is \emph{no measurable benefit} on FIW.
+Kinship AUC is almost flat over the estimated age gap (0.807 for gaps up to 10 years, 0.760 beyond 40 years), while same-person face matching decreases from 0.968 to 0.937 (Table~\ref{tab:agegap}, Figure~\ref{fig:agegap}).
+This is a proxy result: FIW ``young'' parent photos are still adult photos, so a real test needs genuine childhood photos of parents (UB KinFace, or the Egyptian set).
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/rq4}
+\caption{Age-matched versus age-mismatched child--parent comparison on FIW with estimated ages.}
+\label{tab:rq4}
+\end{table}
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/age_gap}
+\caption{AUC of kinship (child--parent) and of same-person face matching as a function of the estimated age gap between the two photos, validation faces.}
+\label{tab:agegap}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{phase5_age_gap}
+\caption{AUC versus estimated age gap. Kinship (blue) is almost flat; same-person matching (orange) decays with the gap.}
+\label{fig:agegap}
+\end{figure}
+
+\subsection{RQ5: fusing a childhood photo with kinship}
+\label{sec:phase5b}
+
+The childhood-photo experiment is a proxy (Section~\ref{sec:method-p5}): the ``old photo'' is the child's youngest-looking other photo, with a median estimated gap of 12.5 years to the probe photo (90th percentile 24.3 years), available for 50\,\% of families (80 of the 220 probes' own families).
+Table~\ref{tab:fusion} compares four rankers. The childhood photo alone is weak overall (top-1 0.318) because half of the families have none, but when the true family has the photo, top-1 reaches 0.875.
+The logistic-regression fusion raises mAP from 0.786 (kinship only) to 0.867, a gain with 95\,\% interval +0.045 to +0.120 (Table~\ref{tab:fusionci}), and top-1 from 0.700 to 0.823; the fixed weighted sum does not give a significant gain (interval $-0.026$ to $+0.067$).
+The regression also helps probes whose family has \emph{no} photo (mAP 0.771 to 0.827): it learns that a family holding an old photo that does not resemble the found person is less likely (fitted coefficients on kinship score, photo score and availability: 45.2, 17.3 and $-3.2$), whereas the weighted sum drops to 0.704 for these probes.
+\emph{Answer to RQ5:} fusion beats kinship alone on this proxy. Because 97\,\% of FIW faces are adults, the old photo here is much easier than a real childhood photo, so the value of the photo is an \emph{upper bound}.
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/fusion}
+\caption{Childhood-photo fusion (frozen cosine, gender filter on, 43 families on average, FIW proxy). ``True family has an old photo'' and ``no old photo'' split the 220 probes by whether their own family holds the photo.}
+\label{tab:fusion}
+\end{table}
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/fusion_ci}
+\caption{Paired family-bootstrap 95\,\% confidence interval of the mAP gain of each ranker over kinship only, all 220 probes.}
+\label{tab:fusionci}
+\end{table}
+
+\paragraph{Confidence and coverage.}
+Sorting searches by the margin between the first and second family gives Table~\ref{tab:coverage} and Figure~\ref{fig:coverage}. With the fusion ranker, the most confident half of the searches have the true family at rank 1 in 97.3\,\% of cases (82.3\,\% over all searches),
+and top-10 accuracy is 100\,\% up to 60\,\% coverage. This supports showing a short list only when the margin is large, and withholding it otherwise.
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/coverage}
+\caption{Accuracy over the most confident fraction of searches, frozen cosine, kinship only versus logistic-regression fusion.}
+\label{tab:coverage}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{phase5_coverage}
+\caption{Accuracy versus coverage (most confident first) for kinship only and for the fusion ranker.}
+\label{fig:coverage}
+\end{figure}
+
+\subsection{Accuracy improvements}
+\label{sec:phase8}
+
+Phase 8 applies the four improvements of Section~\ref{sec:method-p8}. Table~\ref{tab:p8steps} lists the validation evidence and the decision for each.
+Flip test-time augmentation gives a small but real gain; cohort s-norm makes verification slightly worse (the interval is below zero) and is dropped; the learned family score improves rung-5 search mAP from 0.800 to 0.877; and fine-tuning raises validation AUC from 0.808 to 0.906.
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/p8steps}
+\caption{Phase 8 steps with their validation evidence. A step is kept only if the 95\,\% confidence interval of its gain excludes zero.}
+\label{tab:p8steps}
+\end{table}
+
+\paragraph{Verification.}
+Table~\ref{tab:p8verif} and Figure~\ref{fig:p8rel} give the official-test results. Flip alone moves accuracy from 75.8\,\% to 76.1\,\% (AUC 0.839 to 0.842). Fine-tuning the last stage raises it to \textbf{82.3\,\% (AUC 0.905)}.
+Gains are largest for parent--child relations (father--daughter $+10.6$ points, father--son $+8.7$, mother--son $+8.9$, mother--daughter $+7.1$) and for some grandparent pairs (grandfather--granddaughter $+7.4$, grandmother--grandson $+7.6$); brother--brother is unchanged at 87.3\,\%. Validation AUC peaks after the very first epoch (0.906) and then declines, so early stopping selects epoch 0: the model overfits the training identities quickly (Figure~\ref{fig:curves}).
+
+\begin{table}[t]
+\centering\tablesize
+\
+\resizebox{\textwidth}{!}{\input{tables/p8verif}}
+\caption{Official-test verification per relation: frozen encoder, with flip test-time augmentation, and fine-tuned last stage (also with flip). The threshold of each setting is chosen on validation.}
+\label{tab:p8verif}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{phase8_per_relation}
+\caption{Official-test accuracy per relation for the frozen encoder, with flip test-time augmentation, and after fine-tuning.}
+\label{fig:p8rel}
+\end{figure}
+
+\paragraph{Search.}
+Table~\ref{tab:p8ladder} and Figure~\ref{fig:p8ladder} compare the frozen-plus-flip and the fine-tuned encoders across the whole evidence ladder, and Table~\ref{tab:p8search5} and Figure~\ref{fig:p8rung5} compare five scorers at rung 5.
+Fine-tuning helps at every rung; the largest absolute gains are at the least evidence (rung 1 top-10 from 0.509 to 0.754). At rung 5 the fine-tuned cosine reaches top-1 0.795, top-10 0.977 and mAP 0.861, and its mAP gain over the flip cosine is +0.024 to +0.097 (Table~\ref{tab:p8ci}).
+The learned family score helps the frozen encoder (mAP 0.800 to 0.877) but adds nothing significant on top of the fine-tuned one (interval $-0.030$ to $+0.027$): fine-tuning already captures what the learned score was adding.
+
+\begin{table}[t]
+\centering\tablesize
+\
+\resizebox{\textwidth}{!}{\input{tables/p8ladder}}
+\caption{Evidence ladder with the frozen encoder plus flip and with the fine-tuned encoder (cosine score), 85 validation families, 220 probes.}
+\label{tab:p8ladder}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{phase8_ladder}
+\caption{Top-10 accuracy per evidence rung for the frozen-plus-flip and the fine-tuned encoders; the dashed line is random chance.}
+\label{fig:p8ladder}
+\end{figure}
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/p8search5}
+\caption{Rung 5 (all evidence and the gender filter): five scorers. ``Learned family score'' is the logistic regression of Section~\ref{sec:method-p8}.}
+\label{tab:p8search5}
+\end{table}
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/p8search5_ci}
+\caption{Paired family-bootstrap 95\,\% confidence intervals at rung 5.}
+\label{tab:p8ci}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{phase8_search_rung5}
+\caption{Rung-5 top-1, top-10 and mAP for the five scorers of Table~\ref{tab:p8search5}.}
+\label{fig:p8rung5}
+\end{figure}
+
+\paragraph{Robustness.}
+The first fine-tuning run used one seed and one learning rate, and its best epoch was the first, so we repeated it with a second seed and a lower learning rate (Table~\ref{tab:p8robust}, Figure~\ref{fig:curves}).
+All three runs reach the same test accuracy (82.05--82.29\,\%) and AUC (0.905). The lower learning rate peaks later (epoch 4) and more smoothly but stops at the same level, so the limit appears to come from the data (about 3{,}000 training identities) rather than from the optimiser.
+A fourth configuration (second seed with the lower learning rate) was not run: both attempts on the Kaggle platform failed because the competition data were not mounted, an infrastructure error.
+
+\begin{table}[t]
+\centering\tablesize
+\
+\resizebox{\textwidth}{!}{\input{tables/p8robust}}
+\caption{Robustness of fine-tuning: test accuracy, AUC and rung-5 search (cosine) for three runs. The epoch with the best validation AUC is in brackets (0 is the first epoch after the frozen start).}
+\label{tab:p8robust}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{phase8_training_curves}
+\caption{Validation AUC per epoch for the three fine-tuning runs; epoch $-1$ is the frozen encoder.}
+\label{fig:curves}
+\end{figure}
+
+\paragraph{Leakage check.}
+A test accuracy above 80\,\% exceeds the 78--80\,\% usually reported, so the overlap check of Section~\ref{sec:leakage-rules} was repeated with the fine-tuned encoder (Table~\ref{tab:leakage}). 79 of 4{,}947 test faces (1.6\,\%) are flagged, from about 11 families, close to the frozen encoder's 66 (1.3\,\%).
+Accuracy without the test pairs that touch them is 82.2\,\% (82.3\,\% with all pairs), and validation (disjoint families) and test AUC agree (0.906 and 0.905), so the overlap does not drive the result. The check was run for the first fine-tuning run only.
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/leakage}
+\caption{Test--pool overlap check for the frozen and the fine-tuned encoders (flag threshold: 99.9th percentile of the nearest-training-face cosine of validation faces).}
+\label{tab:leakage}
+\end{table}
+
+\paragraph{Comparison with published results.}
+The best RFIW 2021 verification entry reports an average accuracy of 0.80 (Table~\ref{tab:rfiw}). We do not claim that our 82.3\,\% exceeds it: we have not verified that the private test of the Kaggle copy is identical to the RFIW T-1 test set, nor how the challenge computes its average
+(our figure is the accuracy pooled over all 99{,}962 pairs; the mean over relations is 71.8\,\% for the frozen encoder).
+
+\subsection{Summary of answers}
+
+\begin{description}[leftmargin=1.6cm,style=nextline]
+  \item[RQ1] Frozen face embeddings carry most of the recoverable kinship signal: 75.8\,\% accuracy and AUC 0.839 on the official test.
+  \item[RQ2] A head on frozen embeddings adds about half a point (76.4\,\%); fine-tuning the last encoder stage adds six points (82.3\,\%) and holds across seeds and learning rates.
+  \item[RQ3] Both parents and siblings help a great deal: with the frozen encoder, top-10 accuracy rises from 0.500 (one parent) to 0.859 (parents and siblings); siblings give the largest single gain.
+  \item[RQ4] On FIW with estimated ages, age-matched comparison gives no measurable benefit; the test needs genuine childhood photos.
+  \item[RQ5] On a proxy childhood photo, logistic-regression fusion raises mAP from 0.786 to 0.867; the result is an upper bound.
+  \item[RQ6] With all evidence and the gender filter, the true family is in the top 10 for 94.6\,\% of probes with the frozen encoder and 97.7\,\% with the fine-tuned one (chance 23.3\,\%).
+  \item[RQ7] Not answered: no Egyptian family data have been collected (Section~\ref{sec:limits}).
+\end{description}

@@ -1,0 +1,14 @@
+\begin{tabular}{ll}
+\toprule
+Setting & Value \\
+\midrule
+Trainable weights & last ResNet stage and embedding layer (from node 112) \\
+Loss & symmetric InfoNCE, temperature 0.05 \\
+Optimiser & AdamW, lr 1e-05, weight decay 0.05 \\
+Batch / pairs per kin pair per epoch & 128 / 4 \\
+Epochs (max) / early-stopping patience & 15 / 3 \\
+Augmentation & flip, brightness $\pm$0.2, contrast $\pm$0.2, shift 0.05, scale 0.07 \\
+Embedding & flip test-time augmentation \\
+Seed & 42 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,12 @@
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Head & Hidden & Dropout & lr & Weight decay & Batch & Epochs & Patience & Pairs/pair & Seed \\
+\midrule
+MLP & 256 & 0.3 & 0.001 & 0.0001 & 512 & 40 & 6 & 8 & 42 \\
+MLP + relation & 256 & 0.3 & 0.001 & 0.0001 & 512 & 40 & 6 & 8 & 42 \\
+Metric & --- & --- & 0.001 & 0.0001 & 512 & 40 & 6 & 8 & 42 \\
+Residual MLP & 64 & 0.5 & 0.001 & 0.0001 & 512 & 40 & 6 & 8 & 42 \\
+Residual MLP, no sum & 64 & 0.5 & 0.001 & 0.0001 & 512 & 40 & 6 & 8 & 42 \\
+Identity-initialised metric & --- & --- & 0.0001 & 0 & 512 & 40 & 6 & 8 & 42 \\
+\bottomrule
+\end{tabular}

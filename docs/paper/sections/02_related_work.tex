@@ -1,0 +1,96 @@
+\section{Related work}
+\label{sec:related}
+
+This section reviews four bodies of work: face recognition for children over time, visual kinship recognition, the known
+biases of kinship benchmarks, and the face encoders and training objectives used in this report. All statements about a paper
+were checked against that paper.
+
+\subsection{Child face recognition over time}
+
+Several studies measure how well a face matcher recognises the same child after a gap of months or years. Deb et al.\ introduced
+the Children Longitudinal Face (CLF) data set, with 3{,}682 images of 919 subjects aged 2 to 18 years, each photographed at
+least four times over up to six years. They compared a commercial matcher with FaceNet, fine-tuned FaceNet on an independent set
+of 3{,}294 images of 1{,}119 children, and fitted statistical models to the decrease in accuracy over time. The stated motivation is
+tracing children lost young as victims of trafficking or abduction~\cite{deb2017clf}. The same group proposed an age-progression
+module that ages deep face features before matching; for gaps of more than ten years it raised closed-set identification accuracy
+on a child-celebrity data set from 40\,\% to 49.56\,\% for FaceNet and from 56.88\,\% to 61.25\,\% for CosFace~\cite{deb2019aging}.
+
+Bahmani and Schuckers introduced the Young Face Aging (YFA) data set and found a significant decay of match scores with the age
+gap in children, even at six months. With a quality-aware matcher (MagFace) they reported true-accept rates of 98.3\,\% and 94.9\,\%
+at a false-accept rate of 0.1\,\% for gaps of 6 and 36 months, and concluded that recognition may be feasible for gaps of up to three
+years~\cite{bahmani2022yfa}. Singh et al.\ extended YFA to eight years; the numbers quoted in Section~\ref{sec:intro} are from that study,
+which also reports a true-accept rate of 63.1\,\% for children aged 3--5 years at gaps of 6.5 to 8 years~\cite{singh2024longitudinal}.
+Hossain and Schuckers study whether synthetic faces can stabilise recognition of children over gaps of 6 to 36 months and report
+that fine-tuning on authentic plus synthetic faces reduces error rates relative to the pretrained baseline and to fine-tuning on
+authentic faces only~\cite{hossain2026synthetic}.
+
+These works compare a child's own earlier and later photos. In our setting that corresponds to the \emph{childhood photo}
+evidence of Section~\ref{sec:phase5b}. Kinship uses a different signal, the resemblance between the found person and the family's
+relatives, and the two are complementary.
+
+\subsection{Visual kinship recognition}
+
+\paragraph{Data.}
+Families in the Wild (FIW) contains 11{,}163 family photos of 1{,}000 families with 11 relationship types, from which 418{,}060
+image pairs were extracted; it is described as nearly ten times larger than the next-largest kinship data set, with benchmarks
+for kinship verification and family recognition. Off-the-shelf CNN features outperformed other feature types, and fine-tuning with a
+triplet loss improved verification further~\cite{robinson2016fiw}. UB KinFace is a kinship database introduced for genealogical face recognition~\cite{shao2011ubkinface}. Other, smaller data sets (KinFaceW-I and -II, Cornell KinFace, TSKinFace) are
+used in the literature and are discussed in the context of bias below~\cite{dawson2018samephoto}.
+
+\paragraph{Challenges.}
+The Recognizing Families In the Wild (RFIW) challenge has run annually with three tracks: kinship verification (T-1), tri-subject
+verification of a child against a father and a mother (T-2), and search and retrieval of missing children (T-3)~\cite{robinson2020rfiw,robinson2021rfiw}.
+Table~\ref{tab:rfiw} collects the best published entries. In T-3 a probe face is matched against a gallery of faces and success
+is measured by mean average precision (mAP) and Rank@5, so the task is harder than verification; the best mAP rose from 0.18 to 0.21 between the two editions.
+A survey of the decade summarises the FIW state of the art as 78\,\% verification accuracy, 79\,\% tri-subject accuracy, and 18\,\% mAP
+with 60\,\% Rank@5 for search~\cite{robinson2021survey}.
+
+\begin{table}[t]
+\centering\tablesize
+\begin{tabular}{llccc}
+\toprule
+Edition & Track & Metric & Best entry & Baseline \\
+\midrule
+RFIW 2020~\cite{robinson2020rfiw} & T-2 tri-subject & average accuracy & 0.79 & 0.68 \\
+RFIW 2020~\cite{robinson2020rfiw} & T-3 search & mAP / Rank@5 & 0.18 / 0.60 & 0.02 / 0.10 \\
+RFIW 2021~\cite{robinson2021rfiw} & T-1 verification & average accuracy & 0.80 & 0.64 \\
+RFIW 2021~\cite{robinson2021rfiw} & T-2 tri-subject & average accuracy & 0.84 & 0.68 \\
+RFIW 2021~\cite{robinson2021rfiw} & T-3 search & mAP / Rank@5 & 0.21 / 0.60 & 0.11 / 0.45 \\
+\bottomrule
+\end{tabular}
+\caption{Best published entries of the RFIW challenges, as listed in the challenge reports (baseline: the organisers' baseline). The
+2020 baseline for T-3 is a SphereFace model; the 2021 baseline is the one defined in~\cite{robinson2021rfiw}.}
+\label{tab:rfiw}
+\end{table}
+
+Individual entries relevant to this work include a study of pretrained encoders (FaceNet, Siamese VGG-Face and their combination)
+that placed 9th in verification and 5th in retrieval at RFIW 2020~\cite{nguyen2020pretrained}, and a top-three RFIW 2021 entry that ensembles
+models written by human experts and by a code-generating foundation model, and names finding missing children among the applications of
+kinship verification~\cite{huang2021program}.
+Kinship verification data sets are built from positive pairs, and for $N$ positive pairs the number of possible negative pairs grows as $N(N-1)$, so
+how negatives are sampled matters~\cite{li2021dsmm}.
+
+\subsection{Bias in kinship benchmarks}
+
+Faces cropped from the same photograph are more likely to belong to the same family than faces from different photographs, so a model
+can score well without understanding kinship. Dawson et al.\ trained a classifier to decide only whether two faces come from the same
+photograph, used it as a naive kinship classifier, and obtained results close to the state of the art on five public data sets
+(KinFaceW-I, KinFaceW-II, Cornell KinFace, FIW and TSKinFace), above 90\,\% accuracy on one of them. They conclude that the same-photo signal is strong in all five and that
+the fraction of kinship explained by existing models may be small~\cite{dawson2018samephoto}. This is the reason for two rules
+used throughout this report: no evaluation pair is built from faces of the same source photograph, and, for search, any relative photo
+that also contains the probe is removed (Section~\ref{sec:data}).
+
+\subsection{Face encoders and training objectives}
+
+ArcFace introduced the additive angular margin loss for deep face recognition and is the basis of the encoder used here~\cite{deng2019arcface}.
+The InsightFace project distributes model packs; the \code{buffalo_l} pack used here combines the SCRFD-10GF detector~\cite{guo2021scrfd} with
+a ResNet-50~\cite{he2015resnet} recognition model trained on WebFace600K, plus 2D and 3D landmark and gender-and-age models~\cite{insightface}.
+Million-scale public face training sets are described in the WebFace260M benchmark~\cite{zhu2021webface260m}.
+Fine-tuning in this report uses a contrastive (InfoNCE) objective~\cite{oord2018cpc} with the AdamW optimiser~\cite{loshchilov2017adamw}.
+
+\subsection{Position of this work}
+
+RFIW T-3 retrieves the faces of relatives from a gallery of faces. We instead pool evidence at the \emph{family} level
+(parents, siblings and all their photos, with a metadata filter) and rank families, because that is the decision a volunteer has to make.
+Our search protocol, defined in Section~\ref{sec:data}, differs from the official T-3 protocol, so our family-level numbers must not be compared with
+published face-level mAP; for that comparison we also report a face-level retrieval score in Section~\ref{sec:phase4}.

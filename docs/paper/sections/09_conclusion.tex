@@ -1,0 +1,10 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We asked which searching family looks most like the relatives of a found person, instead of whether the found person matches an old photo. With a frozen ArcFace-style encoder, cosine similarity already gives 75.8\,\% kinship-verification accuracy on the official FIW test, and
+the real gain in search comes from evidence: going from one parent and one photo to both parents, siblings, all photos and a gender filter raises top-10 accuracy from 0.500 to 0.946 on an 85-family gallery (chance 0.233 after the filter), with siblings the largest single contribution.
+Fine-tuning only the last ResNet stage with a contrastive loss on training families raises verification accuracy to 82.3\,\% (AUC 0.905), the gain holds across a second seed and a lower learning rate, and the fine-tuned encoder reaches top-10 0.977 and mAP 0.861 in search.
+Several plausible ideas did not help: classifier heads trained from scratch, cohort score normalisation, and age-matched comparison on FIW; they are reported with their intervals.
+
+The results come with clear limits. Search was evaluated on validation families rather than a held-out set, the childhood-photo gain is a proxy upper bound, FIW is not the Egyptian population, and the Egyptian study (RQ7), which motivates the project, has not been carried out.
+A local demonstration application and six test cases let a reviewer try the method on their own families, and the application never knows which family is right. Whatever its accuracy, the output is a shortlist of candidates for human review, and only DNA and the authorities can confirm a relationship.

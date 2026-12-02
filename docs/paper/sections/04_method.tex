@@ -1,0 +1,162 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Overview}
+
+The experiments were run in numbered phases, and subsection headings carry the phase number so that they can be traced to the project notes: Phase 2 (frozen baseline), Phase 3 (kinship heads), Phase 4 (family search), Phase 5 (age matching and fusion), and Phase 8 (accuracy improvements).
+
+Figure~\ref{fig:pipeline} shows the pipeline. Every photo of the found person and of each family's relatives is detected, aligned and embedded with the
+same encoder; the found person's embedding is compared with each photo of each relative; similarities are averaged per relative and then over the
+family's relatives to give a \emph{family score}; an optional metadata filter removes inconsistent families; and the remaining families are ranked.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=6mm and 7mm]
+  \node[data,minimum width=30mm] (probe) {Found person\\one photo};
+  \node[box,minimum width=30mm,right=of probe] (a1) {Detect and align\\$112\times112$};
+  \node[box,minimum width=34mm,right=of a1] (e1) {Face encoder\\512-d, unit norm};
+  \node[data,minimum width=30mm,below=12mm of probe] (fam) {Family $f$\\father, mother, siblings\\all their photos};
+  \node[box,minimum width=30mm] (a2) at (a1 |- fam) {Detect and align\\$112\times112$};
+  \node[box,minimum width=34mm] (e2) at (e1 |- fam) {Same encoder\\(shared weights)};
+  \node[box,minimum width=30mm,below=14mm of fam] (cos) {Cosine similarity\\per photo};
+  \node[box,minimum width=36mm,right=of cos] (agg) {Mean per relative,\\then mean over relatives};
+  \node[box,minimum width=28mm,right=of agg] (flt) {Optional gender\\filter};
+  \node[resbox,minimum width=30mm,below=12mm of agg] (rank) {Ranked shortlist\\candidates to check};
+  \draw[arr] (probe) -- (a1); \draw[arr] (a1) -- (e1);
+  \draw[arr] (fam) -- (a2); \draw[arr] (a2) -- (e2);
+  \draw[arr] (e1.east) -- ++(6mm,0) |- ($(cos.north)+(4mm,5mm)$) -- ($(cos.north)+(4mm,0)$);
+  \draw[arr] (e2.south) -- ($(e2.south)+(0,-4mm)$) -| ($(cos.north)+(-4mm,0)$);
+  \draw[arr] (cos) -- (agg); \draw[arr] (agg) -- (flt);
+  \draw[arr] (flt.south) |- (rank.east);
+\end{tikzpicture}
+\caption{The family-search pipeline. The found person and every photo of every relative go through the same detector, aligner and encoder; the
+family score is built from cosine similarities, and the output is a ranked shortlist for human review.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Detection, alignment and encoder}
+
+Faces are detected and aligned as described in Section~\ref{sec:data}. The encoder is the recognition model of the \code{buffalo_l} pack, a ResNet-50 trained on WebFace600K~\cite{insightface}
+that maps a $112\times112$ crop to a 512-dimensional vector; we L2-normalise it, so that the dot product of two embeddings is their cosine similarity.
+In Phases 2 to 5 the encoder is frozen and embeddings are computed once and cached. Pixel values are scaled as $(x-127.5)/127.5$ after reordering channels to RGB, as in the
+InsightFace implementation. Flip test-time augmentation (Section~\ref{sec:method-p8}) averages the embeddings of the crop and its mirror image.
+
+\subsection{Pair score and verification protocol}
+
+The kinship score of two faces is the cosine similarity of their embeddings, and a pair is predicted to be kin when the score exceeds a single global threshold chosen on the
+validation pairs. Validation pairs are built from the listed positive member pairs of the validation families with five image pairs per member pair (seed 42, never from the same
+photo), and one negative per positive that keeps the first face and replaces the second by a face of the second member of another pair of the same relation from a different family. Accuracy and the area under the ROC curve (AUC) are reported per relation and overall on the official test, where the validation
+threshold is applied unchanged. Per-relation thresholds were also tried and did not help overall.
+
+\subsection{Kinship heads on frozen embeddings (Phase 3)}
+\label{sec:method-p3}
+
+To learn a kinship-specific comparison we trained small heads on cached embeddings. With $e_1,e_2$ the embeddings of a pair, the pair feature is
+\begin{equation}
+\phi(e_1,e_2)=\big[\,e_1\odot e_2,\ |e_1-e_2|,\ (e_1-e_2)^{\odot 2},\ e_1+e_2\,\big],
+\end{equation}
+optionally with a one-hot relation input. We compared (i) an MLP on $\phi$; (ii) a linear projection $W$ followed by cosine similarity (``metric''); and two heads that
+\emph{start at the cosine baseline} and learn a correction: (iii) a residual MLP, $s = a\cos(e_1,e_2)+b+\mathrm{MLP}(\phi)$ with a zero-initialised last layer, and
+(iv) a $512\times512$ projection initialised to the identity with a penalty,
+\begin{equation}
+s = a\cos(We_1,We_2)+b,\qquad \mathcal{L} = \mathcal{L}_{\text{logistic}} + \lambda\,\|W-I\|_F^2,\quad \lambda = 0.01 .
+\end{equation}
+Training pairs come from the training families only, resampled every epoch (eight image pairs per member pair, never from the same source photo); negatives keep the relation roles
+by replacing the second member with the second member of another pair of the same relation from a different family; the classes are balanced; early stopping uses validation AUC
+(Table~\ref{tab:p3hyper}).
+
+\subsection{Family score and the evidence ladder (Phase 4)}
+\label{sec:method-p4}
+
+Let $p$ be the found person's embedding, $R$ the set of relatives whose evidence is used, and $F_m$ the set of usable photos of relative $m$. The family score is
+\begin{equation}
+S(f)=\frac{1}{|R|}\sum_{m\in R}\ \frac{1}{|F_m|}\sum_{x\in F_m}\cos(p,x),
+\end{equation}
+the mean over relatives of the mean over photos. Families are ranked by $S$. This aggregation was chosen on training families over three max-based variants
+(tuning mAP 0.607 for mean/mean against 0.474, 0.466 and 0.398 for mean/max, max/mean and max/max). The \emph{evidence ladder} adds one source at a time:
+\begin{center}\small
+\begin{tabular}{cll}
+\toprule
+Rung & Relatives used & Photos per relative \\
+\midrule
+1 & one parent (seeded choice) & one \\
+2 & father and mother & one each \\
+3 & father, mother, siblings & one each \\
+4 & father, mother, siblings & all usable photos \\
+5 & as rung 4, plus the gender filter & all usable photos \\
+\bottomrule
+\end{tabular}
+\end{center}
+The gender filter removes every family whose declared missing child has a different gender from the probe; it roughly halves the gallery (85 to 43 families on average).
+All evidence obeys the strict photo rule of Section~\ref{sec:searchprotocol}.
+
+\subsection{Fusion with an old childhood photo (Phase 5)}
+\label{sec:method-p5}
+
+A family may also hold an old photo of the missing child. We compare it with the found person using the same encoder and combine it with the kinship score. Because FIW
+has no childhood photos of the missing child, the experiment is a \emph{proxy}: the family's ``childhood photo'' is the child's youngest-looking other photo according to the age
+estimates, never the probe's own source photo, and it is available for a seeded 50\,\% of families. Two fusion rules are compared: a weighted sum with the weight chosen on training families from
+$\{0, 0.25, 0.5, 1, 2, 4, 8\}$, and a logistic regression over the three features $[\,S_{\text{kin}},\ S_{\text{photo}}\cdot a,\ a\,]$ ($a$ = photo available), fitted on training families.
+The regression can lower a family that holds an old photo that does not resemble the found person, which a weighted sum cannot.
+
+\subsection{Confidence and coverage}
+
+The confidence of a search is the margin between the score of the first-ranked and the second-ranked family. Sorting probes by confidence gives an accuracy-versus-coverage curve:
+the accuracy over the most confident fraction of searches. This supports the policy of showing a short list only when the margin is large.
+
+\subsection{Accuracy improvements (Phase 8)}
+\label{sec:method-p8}
+
+Phase 8 tests four improvements without new data, each kept only if its validation gain has a 95\,\% confidence interval that excludes zero.
+
+\paragraph{Flip test-time augmentation.}
+The embedding of a face is the re-normalised sum of the unit embeddings of the crop and its horizontal mirror image.
+
+\paragraph{Cohort score normalisation (s-norm).}
+The cosine of a pair $(a,b)$ is replaced by $\cos(a,b)-\tfrac12(\mu_a+\mu_b)$, where $\mu$ is the mean of the $k$ highest cosines of a face against a cohort of training-family faces
+($k\in\{10,50,200\}$ chosen on validation).
+
+\paragraph{Learned family score.}
+Instead of the plain mean, a logistic regression scores each (probe, family) pair from ten features: for parents and for siblings separately, the mean of the per-relative means, the maximum, the mean of the top two,
+the log photo count and a ``present'' flag. The features are standardised and the regression is class-balanced; it is fitted on training families only (339 training-family probes against 379 training families, rung-4 features) and applied to the validation search.
+
+\paragraph{Fine-tuning the last stage of the encoder.}
+The ONNX encoder is converted to PyTorch~\cite{paszke2019pytorch,onnx2torch}; the converted model reproduces the ONNX runtime output (maximum difference $4\cdot10^{-6}$) and the cached embeddings (cosine 0.99997).
+We unfreeze the last ResNet stage and the embedding layer (24.8 million of 43.6 million weights) and keep the earlier layers and all batch-normalisation statistics frozen (Figure~\ref{fig:finetune}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm]
+  \node[data,minimum width=18mm] (in) {Aligned\\face\\$112^2$};
+  \node[frozen,minimum width=16mm,right=of in] (stem) {Stem};
+  \node[frozen,minimum width=16mm,right=of stem] (s1) {Stage 1};
+  \node[frozen,minimum width=16mm,right=of s1] (s2) {Stage 2};
+  \node[frozen,minimum width=16mm,right=of s2] (s3) {Stage 3};
+  \node[train,minimum width=16mm,right=of s3] (s4) {Stage 4};
+  \node[train,minimum width=18mm,right=of s4] (fc) {Embedding\\FC + BN};
+  \draw[arr] (in)--(stem); \draw[arr] (stem)--(s1); \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4); \draw[arr] (s4)--(fc);
+  \node[box,minimum width=60mm,below=10mm of s3.south east] (loss) {Symmetric InfoNCE over kin pairs of\\training families (temperature 0.05)};
+  \draw[arr] (fc.south) |- (loss.east);
+  \begin{scope}[on background layer]
+    \node[draw=blue!60!black,dashed,rounded corners,fit=(s4)(fc),inner sep=3pt,label={[font=\scriptsize,blue!50!black]above:trainable}] {};
+    \node[draw=black!50,dashed,rounded corners,fit=(stem)(s3),inner sep=3pt,label={[font=\scriptsize,black!60]above:frozen}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Fine-tuning set-up. Grey layers and all batch-norm statistics stay frozen; the last ResNet stage and the embedding layer (blue) are trained with a contrastive loss on positive kin pairs.}
+\label{fig:finetune}
+\end{figure}
+
+A training batch holds $B=128$ positive image pairs $(a_i,b_i)$ drawn from the kin pairs of the training families, each built from two different source photos. With unit embeddings $z$ and temperature $\tau=0.05$,
+\begin{equation}
+L_{ij}=\frac{z_{a_i}\!\cdot z_{b_j}}{\tau},\qquad
+\mathcal{L}=\tfrac12\Big[\mathrm{CE}(L,\mathrm{diag})+\mathrm{CE}(L^{\!\top}\!,\mathrm{diag})\Big],
+\end{equation}
+where the diagonal entries are the positives and all other entries are in-batch negatives, except that entries of two pairs from the \emph{same family} are masked out because they are not true negatives.
+Each epoch samples four image pairs per kin pair (about 18.5 thousand pairs per epoch). Augmentation is a random flip, brightness and contrast jitter, and a small random shift and scale.
+We use AdamW~\cite{loshchilov2017adamw} with learning rate $10^{-5}$ and weight decay 0.05, mixed precision, and early stopping on validation AUC with patience 3; the encoder with the best validation AUC embeds all faces with flip test-time augmentation.
+The training script runs on Kaggle notebooks with two NVIDIA T4 GPUs (as reported by the authors); it uses a single GPU. Full settings are in Table~\ref{tab:p8hyper} (Appendix~\ref{app:hyper}).
+
+\subsection{Implementation and statistics}
+
+Code is written in Python 3.11 with PyTorch~\cite{paszke2019pytorch} and scikit-learn~\cite{pedregosa2011sklearn} (logistic regression and AUC); the demonstration uses Gradio~\cite{abid2019gradio}.
+Every experiment writes its metrics and configuration to \code{results/} and uses a fixed seed (42 unless stated). Confidence intervals use the family bootstrap of Section~\ref{sec:searchprotocol}~\cite{efron1992bootstrap}; for verification the resampling unit is the family of the validation pair.

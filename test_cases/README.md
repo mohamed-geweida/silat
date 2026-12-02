@@ -13,5 +13,5 @@ How to run a case:
 
 `metadata.txt` lists the genders, if you want to try the gender filter (leave them as *unknown* to skip it).
 
-The faces come from the FIW research dataset (validation families the encoder never trained on). Research use only.
+The faces come from the FIW research dataset (validation families the encoder never trained on).
 Results are candidates to check, never a match.

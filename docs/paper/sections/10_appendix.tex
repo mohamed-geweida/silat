@@ -1,0 +1,92 @@
+\section{Settings and hyperparameters}
+\label{app:hyper}
+
+\paragraph{Common settings.} Seed 42 everywhere unless stated (data split, pair sampling, probe sampling, bootstrap). Bootstrap: 1{,}000 resamples of families. Aligned crops are $112\times112$; embeddings have 512 dimensions and unit norm.
+Validation pairs use five image pairs per member pair; training pairs are resampled every epoch. The learned family score is fitted on 339 training-family probes against 379 training families (the configured number of tuning probes is 400; the fit used 339).
+Recorded software versions: Python 3.11.9, PyTorch 2.15.0 (CPU build locally), InsightFace 2.1, ONNX Runtime 1.32, Gradio 6.32.0. Heavy computation (embedding all faces, fine-tuning) ran on Kaggle notebooks with two NVIDIA T4 GPUs (as reported by the authors); the scripts use one GPU. The fine-tuning logs record 65 to 68 seconds per training epoch across the three runs.
+
+\begin{table}[H]
+\centering\tablesize
+\resizebox{\textwidth}{!}{\input{tables/p3hyper}}
+\caption{Settings of the kinship heads of Section~\ref{sec:method-p3}. Hidden size and dropout apply to the MLP heads only. All heads use the \texttt{buffalo\_l} encoder.}
+\label{tab:p3hyper}
+\end{table}
+
+\begin{table}[H]
+\centering\tablesize
+\input{tables/p8hyper}
+\caption{Settings of the fine-tuning run of Section~\ref{sec:method-p8} (first run). The robustness runs change only the seed (7) or the learning rate ($3\cdot10^{-6}$).}
+\label{tab:p8hyper}
+\end{table}
+
+\section{Additional tables}
+\label{app:tables}
+
+\begin{table}[H]
+\centering\tablesize
+\input{tables/phase4_nonstrict}
+\caption{Sensitivity to the photo rule (frozen cosine). ``Strict'' removes every relative photo that contains the probe (220 probes); ``weaker'' removes only the probe's own photo and is evaluated on its own set of 240 probes.}
+\label{tab:nonstrict}
+\end{table}
+
+\section{Result files}
+\label{app:files}
+
+Every number and table in this report is generated from the files below (all in \code{results/}); the producing script is in \code{scripts/}.
+
+\begin{center}\small
+\begin{tabular}{p{5.2cm}p{4.2cm}p{5cm}}
+\toprule
+File & Script & Content \\
+\midrule
+\code{data_stats.json} & \code{make_splits.py} & split sizes and pairs per relation \\
+\code{alignment_check.json} & \code{check_alignment.py} & detection and alignment success \\
+\code{phase2_baseline.json} & \code{eval_baseline.py} & frozen cosine verification \\
+\code{test_leakage_check.json} & \code{check_test_leakage.py} & test--pool overlap, frozen encoder \\
+\code{phase3_*.json} & \code{train_kin.py} & one file per kinship head \\
+\code{phase3_comparison.json} & \code{compare_phase3.py} & heads versus cosine on val and test \\
+\code{phase4_search.json} & \code{search_eval.py} & evidence ladder, tri-subject, face-level retrieval (strict rule) \\
+\code{phase4_search_nonstrict.json} & \code{search_eval.py} & the same under the weaker photo rule \\
+\code{phase5_fusion.json} & \code{fusion_eval.py} & age experiments, childhood-photo fusion, confidence \\
+\code{phase8_stageA.json} & \code{phase8_stageA.py} & flip, s-norm, learned family score \\
+\code{phase8_stageB.json} & \code{phase8_stageB.py} & fine-tuned encoder (first run) \\
+\code{phase8_stageB_ft_s7.json} & \cmd{phase8\_stageB.py -{}-tag ft\_s7} & second seed \\
+\code{phase8_stageB_ft_lr3e6.json} & \cmd{phase8\_stageB.py -{}-tag ft\_lr3e6} & lower learning rate \\
+\code{phase8_stageB_leakage_ft.json} & \code{check_test_leakage.py} & test--pool overlap, fine-tuned encoder \\
+\code{test_cases_check.json} & \code{check_test_cases.py} & ranks of the six test cases \\
+\code{summary.md} & \code{make_summary.py} & plain-language summary of the above \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Reproducing the results}
+\label{app:repro}
+
+The FIW data are downloaded from the Kaggle competition~\cite{kaggle2020rfiw} after accepting its rules and stay in \code{data/} (not committed). Scripts are run from the repository root in this order.
+\begin{enumerate}
+  \item \cmd{scripts/make\_splits.py -{}-seed 42}: family-disjoint split and statistics.
+  \item \code{scripts/check_alignment.py}: alignment check. \code{scripts/embed_faces.py} (on Kaggle GPU via \code{scripts/kaggle_embed.py}): embeddings of all pool and test faces.
+  \item \code{scripts/eval_baseline.py} and \code{scripts/check_test_leakage.py}: frozen baseline and overlap check.
+  \item \cmd{scripts/train\_kin.py configs/phase3\_<name>.json} for each head, then \code{scripts/compare_phase3.py}.
+  \item \code{scripts/search_eval.py}: evidence ladder; \code{scripts/estimate_ages.py} and \code{scripts/fusion_eval.py}: age and fusion experiments.
+  \item Phase 8: flip embeddings (\cmd{-{}-flip} option of the embedding scripts) and \code{scripts/phase8_stageA.py}; fine-tuning with \code{scripts/kaggle_finetune.py} (kernel built from \code{configs/phase8_finetune*.json}) and evaluation with \cmd{scripts/phase8\_stageB.py [-{}-tag <tag>]}; the overlap check with \cmd{scripts/check\_test\_leakage.py -{}-model buffalo\_l\_ft}.
+  \item \code{scripts/make_summary.py}, \code{scripts/make_figures.py} and \code{scripts/make_figures_phase8.py}: summary and figures; \code{scripts/make_paper_tables.py}: the tables of this report.
+  \item Demonstration: \cmd{python scripts/demo\_real.py}; test cases: \code{scripts/make_test_cases.py} and \code{scripts/check_test_cases.py}.
+  \item This report: \cmd{tectonic main.tex} in \code{docs/paper/}.
+\end{enumerate}
+
+\section{Test cases}
+\label{app:testcases}
+
+\begin{verbatim}
+test_cases/
+  README.md
+  case_01/                 (case_01 ... case_06)
+    found_person.jpg
+    metadata.txt           found_person: <gender>, family: <gender>
+    family/
+      father_1.jpg  father_2.jpg
+      mother_1.jpg  mother_2.jpg
+      sibling_1.jpg sibling_2.jpg
+\end{verbatim}
+To run a case, drag \code{found_person.jpg} into the found-person box, the files of \code{family/} into the father, mother and sibling boxes, then use ``Add random family'' (or the dataset switch) to add other families and press ``Search families''.

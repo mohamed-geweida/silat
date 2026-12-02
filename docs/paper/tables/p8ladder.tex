@@ -1,0 +1,12 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+Evidence & \multicolumn{3}{c}{Frozen + flip, cosine} & \multicolumn{3}{c}{Fine-tuned, cosine} \\
+ & Top-1 & Top-10 & mAP & Top-1 & Top-10 & mAP \\
+\midrule
+1 one parent & 0.204 & 0.509 & 0.307 & 0.318 & 0.754 & 0.448 \\
+2 both parents & 0.323 & 0.682 & 0.446 & 0.523 & 0.864 & 0.639 \\
+3 + siblings & 0.523 & 0.873 & 0.646 & 0.627 & 0.927 & 0.740 \\
+4 + all photos & 0.623 & 0.904 & 0.732 & 0.727 & 0.959 & 0.810 \\
+5 + gender filter & 0.709 & 0.941 & 0.800 & 0.795 & 0.977 & 0.861 \\
+\bottomrule
+\end{tabular}

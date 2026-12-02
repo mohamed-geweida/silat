@@ -1,0 +1,116 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\graphicspath{{figures/}{../../results/figures/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.12}
+
+\urlstyle{tt}
+\newcommand{\code}[1]{\path{#1}}
+\newcommand{\cmd}[1]{\texttt{#1}}
+\newcommand{\silat}{\textsc{Silat}}
+\newcommand{\tablesize}{\small}
+
+% TikZ styles shared by all diagrams
+\tikzset{
+  box/.style={draw=blue!50!black,fill=blue!6,rounded corners=2pt,align=center,minimum height=9mm,inner sep=4pt,font=\small},
+  data/.style={draw=black!60,fill=black!4,rounded corners=2pt,align=center,minimum height=9mm,inner sep=4pt,font=\small},
+  frozen/.style={draw=black!50,fill=black!10,align=center,minimum height=8mm,inner sep=4pt,font=\small},
+  train/.style={draw=blue!60!black,fill=blue!25,align=center,minimum height=8mm,inner sep=4pt,font=\small},
+  resbox/.style={draw=green!40!black,fill=green!10,rounded corners=2pt,align=center,minimum height=9mm,inner sep=4pt,font=\small},
+  muted/.style={draw=black!50,dashed,fill=white,rounded corners=2pt,align=center,minimum height=9mm,inner sep=4pt,font=\small},
+  arr/.style={-{Stealth[length=2.2mm]},thick,black!70},
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------- title page
+\begin{titlepage}
+  \centering
+  {\Large Damietta University\par}
+  {\large Faculty of Computers \& Artificial Intelligence\par}
+  \vspace{1.2cm}
+  {\large Computer Vision\par}
+  {\large Course project report\par}
+  \vspace{2.2cm}
+  {\huge\bfseries \silat: Multi-Evidence Kinship Search\\[3mm] for Missing Children\par}
+  \vspace{1.2cm}
+  {\large Ranking searching families by the facial resemblance of parents and siblings to a found person\par}
+  \vspace{2.8cm}
+  {\large\bfseries Authors\par}
+  \vspace{2mm}
+  {\large Mohamed Geweida\par}
+  {\large Fares Taha\par}
+  {\large Fares Elghobashy\par}
+  \vspace{1.4cm}
+  {\large\bfseries Supervisor\par}
+  \vspace{2mm}
+  {\large Prof. Ahmed Elharby\par}
+  \vfill
+  {\large 2 December 2026\par}
+\end{titlepage}
+
+% ---------------------------------------------------------------- abstract
+\begin{abstract}
+\noindent
+When a person who went missing as a child is found years later, the photos their family kept show a small child, while the
+found person is a teenager or an adult. Face recognition degrades across such gaps, but parents and siblings are
+photographed \emph{now}, so their resemblance to the found person does not age away. \silat{} ranks searching families by
+how likely they are to be related to a found person, using the faces of parents and siblings, all of their photos and a
+simple gender filter, and outputs a shortlist of \emph{candidate families to check}; only DNA and the authorities can confirm
+a relationship.
+We build the system on a frozen ArcFace-style encoder and evaluate it on Families in the Wild (FIW) with
+family-disjoint splits, no pairs from the same source photograph, and paired family-bootstrap confidence intervals.
+On the official FIW test (99,962 balanced pairs) the frozen encoder reaches 75.8\,\% kinship-verification accuracy (AUC 0.839);
+fine-tuning only the last ResNet stage with a contrastive loss on training families raises this to 82.3\,\% (AUC 0.905), and the
+gain is reproduced across a second seed and a lower learning rate. In family search over 85 validation families, each added
+piece of evidence helps: with the frozen encoder, top-10 accuracy rises from 0.500 (one parent, one photo; chance 0.118) to 0.946 (all
+evidence and the gender filter; chance 0.233), and with the fine-tuned encoder it reaches 0.977 (top-1 0.795, mAP 0.861).
+We also report what did not help: classifier heads trained from scratch, cohort score normalisation, and age-matched
+comparisons on FIW. We describe a local demonstration application that accepts a found person and any number of families, and
+a set of test cases built from validation families. The study of Egyptian families, which motivates the project, has not
+been carried out; we state this limitation and the ethical rules that govern that work.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_data}
+\input{sections/04_method}
+\input{sections/05_results}
+\input{sections/06_system}
+\input{sections/07_ethics}
+\input{sections/08_limitations}
+\input{sections/09_conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\appendix
+\input{sections/10_appendix}
+
+\end{document}

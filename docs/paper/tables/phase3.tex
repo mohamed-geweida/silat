@@ -1,0 +1,13 @@
+\begin{tabular}{lrrrr}
+\toprule
+Scorer & Val AUC & Val AUC gain, 95\,\% CI & Test acc. & Test AUC \\
+\midrule
+Cosine (frozen, no head) & 0.806 & --- & 75.8\,\% & 0.839 \\
+MLP, from scratch & 0.797 & [$-$0.016, $-$0.003] & 73.9\,\% & 0.819 \\
+MLP + relation input & 0.804 & [$-$0.009, +0.006] & 74.8\,\% & 0.830 \\
+Metric projection, from scratch & 0.754 & [$-$0.065, $-$0.039] & 69.3\,\% & 0.761 \\
+Residual MLP + relation & 0.813 & [+0.004, +0.011] & 76.0\,\% & 0.843 \\
+Residual MLP + relation, no sum feature & 0.813 & [+0.005, +0.009] & 76.3\,\% & 0.845 \\
+Identity-initialised projection (chosen on val) & 0.816 & [+0.007, +0.014] & 76.4\,\% & 0.845 \\
+\bottomrule
+\end{tabular}
