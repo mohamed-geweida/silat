@@ -142,7 +142,7 @@ def gal_paths(items):
     return [i[0] if isinstance(i, (tuple, list)) else i for i in (items or [])]
 
 
-def search(img, found_gender, *slots):
+def search(img, found_gender, use_dataset, *slots):
     if img is None:
         return empty("Add the found person's photo first.")
     q_e, q_crops, notes = face_embeddings([img])
@@ -169,9 +169,24 @@ def search(img, found_gender, *slots):
         if s is None:
             warn.append(f"{name}: no usable face in any photo, skipped")
             continue
-        fams.append({"name": name, "score": s, "per": per, "faces": faces, "slot": str(k + 1)})
+        fams.append({"name": name, "score": s, "per": per, "faces": faces, "source": "yours", "emb": groups})
+    if use_dataset:
+        mine = np.concatenate([x for f in fams for x in f["emb"].values() if len(x)]) if fams else np.zeros((0, 512), np.float32)
+        dup = []
+        for fam, dd in DECOYS.items():
+            if found_gender != "unknown" and {"M": "male", "F": "female"}.get(dd["gender"]) not in (None, found_gender):
+                continue  # gender filter
+            idx = [i for ix in dd["groups"].values() for i in ix]
+            if len(mine) and float((E[idx] @ mine.T).max()) > 0.99:  # the same family was uploaded: do not list it twice
+                dup.append(fam)
+                continue
+            s, per = family_score(q, {g: E[ix] for g, ix in dd["groups"].items()})
+            faces = {g: [(float(E[i] @ q), str(FIW / D["paths"][i])) for i in ix] for g, ix in dd["groups"].items()}
+            fams.append({"name": f"{fam} (FIW)", "score": s, "per": per, "faces": faces, "source": "fiw"})
+        if dup:
+            notes.append(f"left out of the dataset search because you uploaded them: {', '.join(dup)}")
     if not fams and not excluded:
-        return empty("Add at least one family with photos, then search again.")
+        return empty("Add at least one family with photos, or turn on the dataset search, then search again.")
     fams.sort(key=lambda f: -f["score"])
     return render(fams, q_crops[0], warn + notes, excluded, found_gender)
 
@@ -199,7 +214,7 @@ def candidate(f, rank):
         cols += (f'<section><h4>{g}<span>{f["per"][g]:.2f}</span></h4>'
                  f'<div class="sl-faces">{"".join(tile(s, p) for s, p in faces[:SHOW])}{more}</div></section>')
     return (f'<article class="sl-cand"><header><span class="sl-rank">{rank}</span>'
-            f'<div class="sl-name"><h3>{html.escape(f["name"])}</h3></div>'
+            f'<div class="sl-name"><h3>{html.escape(f["name"])}</h3><span class="sl-tag">{"your upload" if f["source"] == "yours" else "dataset"}</span></div>'
             f'<div class="sl-score"><b>{f["score"]:.3f}</b><small>similarity</small></div></header>'
             f'<div class="sl-rel">{cols}</div></article>')
 
@@ -215,7 +230,9 @@ def render(fams, probe_crop, notes, excluded, found_gender):
     warn = f'<p class="sl-warn">{"; ".join(html.escape(w) for w in notes)}</p>' if notes else ""
     head = (f'<div class="sl-probe"><figure><img src="{uri(probe_crop, 112)}" alt="Found person, aligned face" width="112" height="112">'
             f'<figcaption>Found person</figcaption></figure><div><h2>{n} families compared</h2>'
-            + (f'<p>Median similarity {med:.2f}. Unrelated people usually land between 0.00 and 0.10, so a high score is a '
+            + (f'<p>{sum(f["source"] == "yours" for f in fams)} uploaded and {sum(f["source"] == "fiw" for f in fams)} from the dataset; '
+               f'a random ranking would put the right family in the top 10 about {min(10, n) / n:.0%} of the time. '
+               f'Median similarity {med:.2f}. Unrelated people usually land between 0.00 and 0.10, so a high score is a '
                f'reason to look closer, not a match.</p>' if n else '<p>No family is left to compare.</p>')
             + f'{extra}{warn}</div></div>')
     return head + "".join(candidate(f, r) for r, f in shown)
@@ -391,6 +408,7 @@ with gr.Blocks(title="Silat — family search") as demo:
             with gr.Row(elem_classes="sl-actions"):
                 rand_btn = gr.Button("Add random family", size="sm")
                 add_btn = gr.Button("Add empty family", size="sm")
+            use_dataset = gr.Checkbox(label="Also search the FIW validation families (85, never seen in training)", value=False)
             slot_comps, group_ui = [], []
             for k in range(MAX_FAMILIES):
                 with gr.Group(visible=k == 0, elem_classes="sl-panel") as grp:
@@ -415,7 +433,7 @@ with gr.Blocks(title="Silat — family search") as demo:
     fill = [n_vis, *group_ui, *slot_comps]
     rand_btn.click(add_random, [n_vis, *slot_comps], fill)
     person_btn.click(random_person, None, [img, found_gender])
-    go.click(search, [img, found_gender, *slot_comps], out)
+    go.click(search, [img, found_gender, use_dataset, *slot_comps], out)
 
 if __name__ == "__main__":
     demo.launch(server_name="127.0.0.1", theme=THEME, css=CSS, js=APPLY_THEME, allowed_paths=[str(FIW), str(ROOT / "test_cases")])
