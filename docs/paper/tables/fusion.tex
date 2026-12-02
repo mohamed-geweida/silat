@@ -1,20 +1,20 @@
-\begin{tabular}{llrrrr}
+\begin{tabular}{llrrrrr}
 \toprule
-Probes & Ranker & Count & Top-1 & Top-10 & mAP \\
+Probes & Ranker & Count & Top-1 & Top-10 & mAP & mAP gain, 95\,\% CI \\
 \midrule
-\multirow{4}{*}{All probes} & kinship only & 220 & 0.700 & 0.946 & 0.786 \\
- & childhood photo only & 220 & 0.318 & 0.354 & 0.357 \\
- & weighted sum (w=0.25) & 220 & 0.732 & 0.950 & 0.804 \\
- & logistic regression & 220 & 0.823 & 0.964 & 0.867 \\
+\multirow{4}{*}{All probes} & kinship only & 220 & 0.700 & 0.946 & 0.786 &  \\
+ & childhood photo only & 220 & 0.318 & 0.354 & 0.357 & [$-$0.529, $-$0.315] \\
+ & weighted sum (w=0.25) & 220 & 0.732 & 0.950 & 0.804 & [$-$0.026, +0.067] \\
+ & logistic regression & 220 & 0.823 & 0.964 & 0.867 & [+0.045, +0.120] \\
 \midrule
-\multirow{4}{*}{True family has an old photo} & kinship only & 80 & 0.725 & 0.963 & 0.812 \\
- & childhood photo only & 80 & 0.875 & 0.975 & 0.901 \\
- & weighted sum (w=0.25) & 80 & 0.975 & 0.988 & 0.980 \\
- & logistic regression & 80 & 0.925 & 0.988 & 0.936 \\
+\multirow{4}{*}{True family has an old photo} & kinship only & 80 & 0.725 & 0.963 & 0.812 &  \\
+ & childhood photo only & 80 & 0.875 & 0.975 & 0.901 &  \\
+ & weighted sum (w=0.25) & 80 & 0.975 & 0.988 & 0.980 &  \\
+ & logistic regression & 80 & 0.925 & 0.988 & 0.936 &  \\
 \midrule
-\multirow{4}{*}{True family has no old photo} & kinship only & 140 & 0.686 & 0.936 & 0.771 \\
- & childhood photo only & 140 & 0.000 & 0.000 & 0.047 \\
- & weighted sum (w=0.25) & 140 & 0.593 & 0.929 & 0.704 \\
- & logistic regression & 140 & 0.764 & 0.950 & 0.827 \\
+\multirow{4}{*}{True family has no old photo} & kinship only & 140 & 0.686 & 0.936 & 0.771 &  \\
+ & childhood photo only & 140 & 0.000 & 0.000 & 0.047 &  \\
+ & weighted sum (w=0.25) & 140 & 0.593 & 0.929 & 0.704 &  \\
+ & logistic regression & 140 & 0.764 & 0.950 & 0.827 &  \\
 \bottomrule
 \end{tabular}

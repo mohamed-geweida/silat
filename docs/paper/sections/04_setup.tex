@@ -1,4 +1,4 @@
-\section{Data and evaluation protocol}
+\section{Experimental setup}
 \label{sec:data}
 
 \subsection{Data sets}
@@ -10,18 +10,10 @@ pairs for each of the 11 relation types (6{,}433 pairs, positives only); and (ii
 face images with 11 relation lists of 99{,}962 pairs, balanced 50\,\% kin and 50\,\% non-kin, with labels. All faces are 224\,$\times$\,224 pixel crops.
 The original FIW release describes 1{,}000 families and 11{,}163 photos~\cite{robinson2016fiw}; we have not established how the 786-family pool of
 the Kaggle copy relates to those 1{,}000 families, and all counts in this report refer to the Kaggle copy.
-The median member has 4 images and the median family has 4 members with images (Figure~\ref{fig:fiwstats}); 10 pool families (8 training, 2 validation) have no images.
+The median member has 4 images and the median family has 4 members with images (Appendix~\ref{app:tables}); 10 pool families (8 training, 2 validation) have no images.
 A further set of files from an earlier (2019) Kaggle competition shipped with the download was quarantined and never used: 1{,}717 of its
 images are byte-identical to private test faces, and 104 of its 470 families are outside the 786-family pool, so training on it
 would leak test data.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{fiw_images_members}
-\caption{Distribution of images per member (left) and members with images per family (right) in the training and validation splits.
-The two splits have similar distributions.}
-\label{fig:fiwstats}
-\end{figure}
 
 \paragraph{Data not used.}
 KinFaceW-I (planned as a second test set), UB KinFace~\cite{shao2011ubkinface}, FG-NET and AgeDB~\cite{moschoglou2017agedb} were planned for
@@ -30,10 +22,9 @@ cross-dataset and age-gap experiments but were not obtained; the corresponding e
 
 \subsection{Splits}
 
-The official FIW competition provides a test set but, in the files available to us, no validation list; we searched the competition
-data, the FIW challenge repository and the project pages and found none. We therefore split the 786 labelled families into
+The official FIW competition provides a test set but, in the files available to us, no validation list. We therefore split the 786 labelled families into
 training and validation with a seeded 80/20 \emph{family-disjoint} split (seed 42), and use the official private test unchanged so that
-test numbers compare with published work. Table~\ref{tab:splits} gives the sizes and Table~\ref{tab:relations} and Figure~\ref{fig:pairsrel} the pairs per relation.
+test numbers compare with published work. Table~\ref{tab:splits} gives the sizes and Table~\ref{tab:relations} the pairs per relation.
 
 \begin{table}[t]
 \centering\tablesize
@@ -52,14 +43,6 @@ brother--sister; gfgd, gfgs, gmgd, gmgs: grandparent--grandchild.}
 \label{tab:relations}
 \end{table}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{fiw_pairs_per_relation}
-\caption{Positive member pairs per relation in training and validation (left) and official test pairs per relation (right). Grandparent
-relations have far fewer pairs than parent--child and sibling relations.}
-\label{fig:pairsrel}
-\end{figure}
-
 \subsection{Leakage controls}
 \label{sec:leakage-rules}
 
@@ -76,25 +59,15 @@ Because kinship benchmarks are known to contain shortcuts (Section~\ref{sec:rela
   \item \textbf{Test--pool overlap check.} Exact duplicates between the pool and the test faces were looked for by hash (none in the
         labelled pool). Because identical people can appear under different images, we also compare embeddings: a test face is flagged if its nearest pool
         face is closer than the 99.9th percentile of the nearest-training-face distance of validation faces, a reference that is disjoint by construction.
-        For the frozen encoder 66 of 4{,}947 test faces (1.3\,\%) are flagged, against about 4.9 expected by chance, and they belong to
-        11 families; removing the test pairs that touch them changes accuracy by less than 0.1 percentage points. The check is repeated for the
-        fine-tuned encoder in Section~\ref{sec:phase8}.
+        The outcome of this check is reported with the results (Section~\ref{sec:robust}).
   \item \textbf{Realism check.} Results far above the published range (about 78--80\,\% verification) trigger a leakage investigation before they are reported.
 \end{enumerate}
 
 \subsection{Face detection and alignment}
 
 Every face is detected and aligned with the SCRFD detector of the \code{buffalo_l} pack: the 224\,$\times$\,224 crop is padded by 64 pixels,
-the most central face with detector score at least 0.5 is kept, and a five-point similarity transform gives a $112 \times 112$ crop. Table~\ref{tab:align}
+the most central face with detector score at least 0.5 is kept, and a five-point similarity transform gives a $112 \times 112$ crop. Table~\ref{tab:align} (Appendix~\ref{app:tables})
 shows the success rate on a random sample of 1{,}000 faces per set (seed 42): 100.0\,\% in training and 99.9\,\% in validation and test.
-
-\begin{table}[t]
-\centering\tablesize
-\input{tables/alignment}
-\caption{Detection and alignment success on 1{,}000 randomly sampled faces per set. ``Several faces'' counts crops in which the detector
-found more than one face (the most central is used).}
-\label{tab:align}
-\end{table}
 
 \subsection{Family-search protocol}
 \label{sec:searchprotocol}
@@ -120,8 +93,8 @@ We define our own protocol on the 157 validation families; training families are
   \item \textbf{Uncertainty.} Confidence intervals are 95\,\% percentile intervals from 1{,}000 bootstrap resamples of \emph{families} (probes of one family stay together),
         paired when two methods are compared on the same probes.
 \end{itemize}
-The validation families used as gallery and probes were also used for early stopping and threshold selection in Phase 3 and for the keep-or-drop decisions of
-Phase 8, so the search numbers are not an untouched test; this is discussed in Section~\ref{sec:limits}.
+The validation families used as gallery and probes were also used for early stopping and threshold selection for the kinship heads and for the keep-or-drop decisions of
+the accuracy improvements, so the search numbers are not an untouched test; this is discussed in Section~\ref{sec:limits}.
 
 \subsection{Ages}
 

@@ -78,17 +78,14 @@ def phase3():
 
 def phase4():
     d = load("phase4_search.json")
-    rows = []
-    for k, v in d["search"]["cosine"].items():
-        rows.append([k, n(v["top1"]), n(v["top5"]), n(v["top10"]), n(v["mAP"]), n(v["search_auc"]), n(v["chance"]["top10"]), n(v["chance"]["mAP"]),
-                     int(v["gallery_mean"])])
-    write("phase4_ladder", "Evidence & Top-1 & Top-5 & Top-10 & mAP & AUC & Chance top-10 & Chance mAP & Gallery",
-          rows, "lrrrrrrrr")
     bs = d["bootstrap_95ci"]
-    pairs = [("2 both parents", "1 one parent"), ("3 + siblings", "2 both parents"), ("4 + all photos", "3 + siblings"),
-             ("5 + gender filter", "4 + all photos")]
-    rows = [[f"{a} vs {b}", ci(bs[f"mAP cosine | {a} - cosine | {b}"]), ci(bs[f"top10 cosine | {a} - cosine | {b}"])] for a, b in pairs]
-    write("phase4_ci", "Step & mAP gain, 95\\,\\% CI & Top-10 gain, 95\\,\\% CI", rows, "lrr")
+    rows, prev = [], None
+    for k, v in d["search"]["cosine"].items():
+        step = ci(bs[f"mAP cosine | {k} - cosine | {prev}"]) if prev else "---"
+        rows.append([k, n(v["top1"]), n(v["top5"]), n(v["top10"]), n(v["mAP"]), step, n(v["chance"]["top10"]), int(v["gallery_mean"])])
+        prev = k
+    write("phase4_ladder", "Evidence & Top-1 & Top-5 & Top-10 & mAP & mAP gain, 95\\,\\% CI & Chance top-10 & Gallery",
+          rows, "lrrrrrrr")
     ns = load("phase4_search_nonstrict.json")["search"]["cosine"]
     rows = [[k, n(d["search"]["cosine"][k]["top1"]), n(ns[k]["top1"]), n(d["search"]["cosine"][k]["top10"]), n(ns[k]["top10"]),
              n(d["search"]["cosine"][k]["mAP"]), n(ns[k]["mAP"])] for k in ns]
@@ -113,25 +110,18 @@ def phase5():
     rows = [[b, cnt(cur["kinship_child_parent"][b]["pairs"]), n(cur["kinship_child_parent"][b]["auc"]),
              cnt(cur["face_matching_same_person"][b]["pairs"]), n(cur["face_matching_same_person"][b]["auc"])] for b in cur["kinship_child_parent"]]
     write("age_gap", "Estimated age gap (years) & Kinship pairs & Kinship AUC & Same-person pairs & Same-person AUC", rows, "lrrrr")
-    q = d["rq4_age_matched"]
-    write("rq4", "Quantity & Value",
-          [["Child--parent pairs (positives + negatives), families", f"{cnt(q['pairs'])}, {q['families']}"],
-           ["AUC, parent photo of most similar estimated age", n(q["auc_age_matched"])],
-           ["AUC, parent photo with the largest age gap", n(q["auc_age_mismatched"])],
-           ["Gain, 95\\,\\% CI", ci(q["auc_gain_95ci"])],
-           ["Median estimated age gap, matched / mismatched (years)", f"{q['median_est_age_gap_matched']:.1f} / {q['median_est_age_gap_mismatched']:.1f}"]], "lr")
     r5 = d["rq5_fusion"]
+    g = r5["mAP_gain_over_kinship_95ci"]
     rows = []
     for block, label in (("all_probes", "All probes"), ("probes_with_photo", "True family has an old photo"),
                          ("probes_without_photo", "True family has no old photo")):
         first = True
         for k, v in r5[block].items():
-            rows.append([f"\\multirow{{4}}{{*}}{{{label}}}" if first else "", k, cnt(v["probes"]), n(v["top1"]), n(v["top10"]), n(v["mAP"])])
+            gain = ci(g[k]) if block == "all_probes" and k in g else ""
+            rows.append([f"\\multirow{{4}}{{*}}{{{label}}}" if first else "", k, cnt(v["probes"]), n(v["top1"]), n(v["top10"]), n(v["mAP"]), gain])
             first = False
         rows.append("rule")
-    write("fusion", "Probes & Ranker & Count & Top-1 & Top-10 & mAP", rows[:-1], "llrrrr")
-    g = r5["mAP_gain_over_kinship_95ci"]
-    write("fusion_ci", "Ranker & mAP gain over kinship only, 95\\,\\% CI", [[k, ci(v)] for k, v in g.items()], "lr")
+    write("fusion", "Probes & Ranker & Count & Top-1 & Top-10 & mAP & mAP gain, 95\\,\\% CI", rows[:-1], "llrrrrr")
     cv = d["coverage"]["curve"]
     rows = [[f"{int(100 * c)}\\,\\%", n(cv["kinship only"]["top1"][i]), n(cv["kinship only"]["top10"][i]),
              n(cv["logistic regression"]["top1"][i]), n(cv["logistic regression"]["top10"][i])]
@@ -165,17 +155,13 @@ def phase8():
     write("p8ladder", "Evidence & \\multicolumn{3}{c}{Frozen + flip, cosine} & \\multicolumn{3}{c}{Fine-tuned, cosine} \\\\\n"
           " & Top-1 & Top-10 & mAP & Top-1 & Top-10 & mAP", rows, "lrrrrrr")
     k5 = "5 + gender filter"
-    rows = [["Frozen, cosine (Phase 4)", a["search_val_families"]["baseline_phase4_cosine"][k5]],
+    rows = [["Frozen, cosine", a["search_val_families"]["baseline_phase4_cosine"][k5]],
             ["Frozen + flip, cosine", s["buffalo_l_flip/cosine"][k5]],
             ["Frozen + flip, learned family score", s["buffalo_l_flip/learned_family_score"][k5]],
             ["Fine-tuned, cosine", s["buffalo_l_ft/cosine"][k5]],
             ["Fine-tuned, learned family score", s["buffalo_l_ft/learned_family_score"][k5]]]
     write("p8search5", "Scorer & Top-1 & Top-5 & Top-10 & mAP & AUC",
           [[l, n(v["top1"]), n(v["top5"]), n(v["top10"]), n(v["mAP"]), n(v["search_auc"])] for l, v in rows], "lrrrrr")
-    g = b["search_rung5_gain_95ci"]
-    rows = [["Fine-tuned cosine vs frozen + flip cosine", ci(g["mAP buffalo_l_ft/cosine - buffalo_l_flip/cosine"]), ci(g["top10 buffalo_l_ft/cosine - buffalo_l_flip/cosine"])],
-            ["Fine-tuned learned score vs frozen + flip learned score", ci(g["mAP buffalo_l_ft/learned - buffalo_l_flip/learned"]), ci(g["top10 buffalo_l_ft/learned - buffalo_l_flip/learned"])]]
-    write("p8search5_ci", "Comparison (rung 5) & mAP gain, 95\\,\\% CI & Top-10 gain, 95\\,\\% CI", rows, "lrr")
     runs = [("seed 42, lr $10^{-5}$ (first run)", "phase8_stageB.json", "buffalo_l_ft"), ("seed 7, lr $10^{-5}$", "phase8_stageB_ft_s7.json", "buffalo_l_ft_s7"),
             ("seed 42, lr $3\\cdot10^{-6}$", "phase8_stageB_ft_lr3e6.json", "buffalo_l_ft_lr3e6")]
     rows = []

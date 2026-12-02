@@ -1,4 +1,4 @@
-\section{Ethics, privacy and risks}
+\section{Ethics and limitations}
 \label{sec:ethics}
 
 \silat{} deals with faces, families and missing children, so the project follows fixed rules in addition to the technical ones.
@@ -13,13 +13,11 @@
   \item \textbf{Delete after use.} Volunteer photos and their embeddings are deleted after grading.
   \item \textbf{No publication of volunteer faces} in a report, slides or demonstration unless the person agrees in writing. The faces shown in this report are from the FIW research data, not from volunteers.
 \end{enumerate}
-Credentials and embeddings of real people are never committed to the code repository, and volunteer photos never will be. The project's working rule also says not to commit face images; as a deliberate exception, the repository contains FIW research-data faces in the test cases of Section~\ref{sec:testcases} and in screenshots of the demonstration.
+Credentials, embeddings of real people and volunteer photos are never committed to the code repository; the face images it contains are FIW research data.
 
 \subsection{Consent material}
 
-A bilingual (Arabic and English) consent form and a collection guide were drafted for the Egyptian study. The form covers the project's purpose and that it is a student project, which photos are collected and how they are stored, who may see them (the student team and the supervisor only),
-that they will not be published without separate agreement, that they will be deleted after grading and by when, the right to withdraw at any time, contact details, and signatures (with a guardian's signature for anyone under 18).
-The form is a draft: it has not yet been reviewed with the supervisor, and no volunteer data exist.
+A bilingual (Arabic and English) consent form and a collection guide were drafted for the Egyptian study. The form is a draft that has not yet been reviewed with the supervisor, and no volunteer data exist.
 
 \subsection{Known risks}
 
@@ -29,4 +27,19 @@ The form is a draft: it has not yet been reviewed with the supervisor, and no vo
   \item \textbf{Misuse.} The same technique could be used in paternity disputes or to expose private family relations. The project is scoped to consented missing-person search only.
   \item \textbf{Bias.} Public kinship data sets are mostly Western and, in FIW, mostly adult (Section~\ref{sec:data}); lower accuracy on Egyptian faces would be a finding to report, not to hide.
   \item \textbf{Small sample.} Any Egyptian evaluation will have few families, so its results will be indicative rather than conclusive.
+\end{itemize}
+
+\subsection{Limitations}
+\label{sec:limits}
+
+\begin{itemize}
+  \item \textbf{Egypt (RQ7) is not answered.} No Egyptian family data have been collected; the consent kit and a test-only evaluation script are prepared.
+  \item \textbf{FIW is not the target population.} It is mostly Western and, by estimated age, mostly adult (3.1\,\% of faces estimated under 18). Real cases involve children photographed years earlier, low-quality prints and possibly non-biological relatives.
+  \item \textbf{No held-out search set.} Search is evaluated on validation families that were also used for early stopping, thresholds and keep-or-drop decisions.
+  \item \textbf{Same-photo cues on the test set.} Test faces are anonymised, so same-photo pairs cannot be removed; sibling scores in particular may partly reflect them~\cite{dawson2018samephoto}.
+  \item \textbf{Comparison with the literature.} Family-level search scores are not comparable with published face-level mAP, and we have not verified that our verification test is the RFIW T-1 test set or how its average is computed.
+  \item \textbf{Proxies.} The ``childhood photo'' is usually an adult photo, so the fusion gain is an upper bound; ages are estimates, and KinFaceW-I, UB KinFace, FG-NET and AgeDB were not obtained.
+  \item \textbf{Not re-run after fine-tuning.} The fusion, age-gap and confidence analyses describe the frozen encoder; the overlap check of the fine-tuned encoder covers the first run only.
+  \item \textbf{Training data.} The model overfits the roughly 3{,}000 training identities after one epoch, and no additional public data were used.
+  \item \textbf{Only gender is filtered}, because FIW has no ages or dates.
 \end{itemize}

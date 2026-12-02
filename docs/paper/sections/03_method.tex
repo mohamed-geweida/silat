@@ -3,8 +3,6 @@
 
 \subsection{Overview}
 
-The experiments were run in numbered phases, and subsection headings carry the phase number so that they can be traced to the project notes: Phase 2 (frozen baseline), Phase 3 (kinship heads), Phase 4 (family search), Phase 5 (age matching and fusion), and Phase 8 (accuracy improvements).
-
 Figure~\ref{fig:pipeline} shows the pipeline. Every photo of the found person and of each family's relatives is detected, aligned and embedded with the
 same encoder; the found person's embedding is compared with each photo of each relative; similarities are averaged per relative and then over the
 family's relatives to give a \emph{family score}; an optional metadata filter removes inconsistent families; and the remaining families are ranked.
@@ -38,7 +36,7 @@ family score is built from cosine similarities, and the output is a ranked short
 
 Faces are detected and aligned as described in Section~\ref{sec:data}. The encoder is the recognition model of the \code{buffalo_l} pack, a ResNet-50 trained on WebFace600K~\cite{insightface}
 that maps a $112\times112$ crop to a 512-dimensional vector; we L2-normalise it, so that the dot product of two embeddings is their cosine similarity.
-In Phases 2 to 5 the encoder is frozen and embeddings are computed once and cached. Pixel values are scaled as $(x-127.5)/127.5$ after reordering channels to RGB, as in the
+Except in the fine-tuning experiments the encoder is frozen and embeddings are computed once and cached. Pixel values are scaled as $(x-127.5)/127.5$ after reordering channels to RGB, as in the
 InsightFace implementation. Flip test-time augmentation (Section~\ref{sec:method-p8}) averages the embeddings of the crop and its mirror image.
 
 \subsection{Pair score and verification protocol}
@@ -48,7 +46,7 @@ validation pairs. Validation pairs are built from the listed positive member pai
 photo), and one negative per positive that keeps the first face and replaces the second by a face of the second member of another pair of the same relation from a different family. Accuracy and the area under the ROC curve (AUC) are reported per relation and overall on the official test, where the validation
 threshold is applied unchanged. Per-relation thresholds were also tried and did not help overall.
 
-\subsection{Kinship heads on frozen embeddings (Phase 3)}
+\subsection{Kinship heads on frozen embeddings}
 \label{sec:method-p3}
 
 To learn a kinship-specific comparison we trained small heads on cached embeddings. With $e_1,e_2$ the embeddings of a pair, the pair feature is
@@ -65,7 +63,7 @@ Training pairs come from the training families only, resampled every epoch (eigh
 by replacing the second member with the second member of another pair of the same relation from a different family; the classes are balanced; early stopping uses validation AUC
 (Table~\ref{tab:p3hyper}).
 
-\subsection{Family score and the evidence ladder (Phase 4)}
+\subsection{Family score and the evidence ladder}
 \label{sec:method-p4}
 
 Let $p$ be the found person's embedding, $R$ the set of relatives whose evidence is used, and $F_m$ the set of usable photos of relative $m$. The family score is
@@ -90,7 +88,7 @@ Rung & Relatives used & Photos per relative \\
 The gender filter removes every family whose declared missing child has a different gender from the probe; it roughly halves the gallery (85 to 43 families on average).
 All evidence obeys the strict photo rule of Section~\ref{sec:searchprotocol}.
 
-\subsection{Fusion with an old childhood photo (Phase 5)}
+\subsection{Fusion with an old childhood photo}
 \label{sec:method-p5}
 
 A family may also hold an old photo of the missing child. We compare it with the found person using the same encoder and combine it with the kinship score. Because FIW
@@ -104,10 +102,10 @@ The regression can lower a family that holds an old photo that does not resemble
 The confidence of a search is the margin between the score of the first-ranked and the second-ranked family. Sorting probes by confidence gives an accuracy-versus-coverage curve:
 the accuracy over the most confident fraction of searches. This supports the policy of showing a short list only when the margin is large.
 
-\subsection{Accuracy improvements (Phase 8)}
+\subsection{Accuracy improvements}
 \label{sec:method-p8}
 
-Phase 8 tests four improvements without new data, each kept only if its validation gain has a 95\,\% confidence interval that excludes zero.
+We also test four improvements that need no new data, each kept only if its validation gain has a 95\,\% confidence interval that excludes zero.
 
 \paragraph{Flip test-time augmentation.}
 The embedding of a face is the re-normalised sum of the unit embeddings of the crop and its horizontal mirror image.
@@ -154,7 +152,7 @@ L_{ij}=\frac{z_{a_i}\!\cdot z_{b_j}}{\tau},\qquad
 where the diagonal entries are the positives and all other entries are in-batch negatives, except that entries of two pairs from the \emph{same family} are masked out because they are not true negatives.
 Each epoch samples four image pairs per kin pair (about 18.5 thousand pairs per epoch). Augmentation is a random flip, brightness and contrast jitter, and a small random shift and scale.
 We use AdamW~\cite{loshchilov2017adamw} with learning rate $10^{-5}$ and weight decay 0.05, mixed precision, and early stopping on validation AUC with patience 3; the encoder with the best validation AUC embeds all faces with flip test-time augmentation.
-The training script runs on Kaggle notebooks with two NVIDIA T4 GPUs (as reported by the authors); it uses a single GPU. Full settings are in Table~\ref{tab:p8hyper} (Appendix~\ref{app:hyper}).
+The training script runs on Kaggle notebooks with two NVIDIA T4 GPUs; it uses a single GPU. Full settings are in Table~\ref{tab:p8hyper} (Appendix~\ref{app:hyper}).
 
 \subsection{Implementation and statistics}
 

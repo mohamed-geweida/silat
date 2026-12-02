@@ -37,7 +37,7 @@ def save(fig, name):
 
 def per_relation():
     a, b = load("phase8_stageA.json")["final_verification_test"], load("phase8_stageB.json")["test_verification"]
-    series = [("Frozen ArcFace (Phase 2)", [a["baseline_per_relation_acc"][r] for r in RELATIONS], C["frozen"]),
+    series = [("Frozen ArcFace", [a["baseline_per_relation_acc"][r] for r in RELATIONS], C["frozen"]),
               ("+ flip TTA", [a["per_relation"][r]["acc"] for r in RELATIONS], C["flip"]),
               ("Fine-tuned last stage", [b["per_relation"][r]["acc"] for r in RELATIONS], C["ft"])]
     x, w = np.arange(len(RELATIONS)), 0.27

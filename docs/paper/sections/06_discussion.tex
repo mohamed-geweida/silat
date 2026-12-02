@@ -1,0 +1,18 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Why fine-tuning helps where heads did not.}
+The frozen encoder was trained to separate different people, relatives included. A head can only re-weight the resulting embedding, and in these experiments it added about half a point. Training the last stage with a loss that pulls kin pairs together changes the embedding itself and added about six points.
+This reading is consistent with the results but was not tested by a separate experiment.
+
+\paragraph{Evidence matters as much as the encoder.}
+With the frozen encoder, moving from one parent to all evidence takes top-10 accuracy from 0.500 to 0.946. Fine-tuning adds most when evidence is scarce, and with the learned family score the frozen and fine-tuned encoders are not significantly different in rung-5 mAP. For volunteers, collecting siblings and several photos per relative is worth as much attention as the model.
+
+\paragraph{Where the plateau comes from.}
+Two seeds and two learning rates stop at the same accuracy, and validation AUC falls after the first epoch at the higher rate. A shortage of training identities (about 3{,}000) is the likely cause, but no experiment with more data has been run.
+
+\paragraph{Where search fails.}
+In an inspection of the six worst-ranked searches of the frozen encoder, all probes were young children compared with adult relatives, often with sunglasses, strong head turns or old prints. This is the case the project targets, and it argues for using the most recent photo of a found person. The inspection was qualitative and was not repeated for the fine-tuned encoder.
+
+\paragraph{What did not help.}
+Heads trained from scratch, cohort score normalisation and age-matched comparison on FIW gave no gain or made results worse. The age result in particular says little about real childhood photos, which FIW does not contain.

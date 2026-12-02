@@ -154,7 +154,7 @@ pip install -r requirements.txt
 | 7 | Report and demo | Drafts and demo done |
 | 8 | Accuracy improvements | Flip TTA, learned family score, fine-tuned encoder done |
 
-Full plan: [docs/PLAN.md](docs/PLAN.md). Report draft: [docs/REPORT.md](docs/REPORT.md).
+Full plan: [docs/PLAN.md](docs/PLAN.md). Full report (PDF): [docs/paper/main.pdf](docs/paper/main.pdf).
 
 ## Repository layout
 

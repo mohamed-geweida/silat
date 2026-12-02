@@ -1,0 +1,64 @@
+\section{System and demonstration}
+\label{sec:system}
+
+The experiments above evaluate ranking on prepared data. To show how the method would be used, we built a local application that accepts a found person and any number of families, and a set of test cases built from validation families.
+
+\subsection{The demonstration application}
+
+The application is a Gradio~\cite{abid2019gradio} page that runs on the user's own computer; photos are not sent elsewhere.
+
+\paragraph{Inputs.}
+The user uploads one photo of the found person and, for each searching family, photos of the father, of the mother and of the siblings (several photos per person are averaged; up to eight families can be entered). A photo without a detectable face is reported by name and skipped rather than silently dropped.
+
+\paragraph{Scoring.}
+The score is exactly the family score of Section~\ref{sec:method-p4} (mean over relatives of the mean over photos) with the fine-tuned encoder and flip test-time augmentation; if the fine-tuned weights are missing, the application falls back to the frozen encoder and says so on the page.
+The application cannot apply the strict photo rule itself, because it does not know which photographs contain the found person; the user is responsible for not supplying the same photograph as evidence.
+
+\paragraph{Metadata filter.}
+The found person and each family can be given a gender (male, female or unknown). A family is removed only when both genders are known and differ, and removed families are listed on the results page so that nothing disappears silently.
+
+\paragraph{Dataset search.}
+A switch also ranks the found person against the 85 FIW validation families (never seen in training). These families are tagged ``dataset'', the gender filter applies to them, and the page states the chance level (about 12\,\% for top-10 among 85 families).
+A dataset family that the user also uploaded is listed only once.
+
+\paragraph{Output.}
+The shortlist shows, for the ten best families, the faces of the father, mother and siblings (up to four per group, most similar first) with a similarity value and bar under each face, the per-group mean and the family score, next to the aligned face used for the found person (Figure~\ref{fig:demo}).
+Wording is always ``candidates to check''; the page repeats that only DNA and the authorities can confirm a relationship, and explains that unrelated people usually score between 0.00 and 0.10.
+
+\paragraph{No knowledge of the answer.}
+No control in the application knows which family is the right one. ``Random found person'' draws a validation photo, ``Add random family'' adds a random validation family, and everything else is supplied by the user.
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[t]{0.78\textwidth}
+  \includegraphics[width=\textwidth]{demo_input}
+  \caption{Input: a found person, one family (test case~3) and the dataset-search switch.}
+\end{subfigure}\\[4mm]
+\begin{subfigure}[t]{0.78\textwidth}
+  \includegraphics[width=\textwidth]{demo_dataset_search}
+  \caption{Result with the dataset switch on: 85 families compared; dataset families are tagged ``dataset''.}
+\end{subfigure}
+\caption{The demonstration application. All faces are from the FIW research data set (validation families).}
+\label{fig:demo}
+\end{figure}
+
+\subsection{Test cases}
+\label{sec:testcases}
+
+Six test cases were built from FIW validation families. Each has a found person, that person's real family (two photos each of the father, the mother and the siblings) and the two genders.
+The found person's photo is chosen so that it shares no source photograph with the relatives, as in the strict photo rule. The other families are not part of a case: the tester adds them with ``Add random family'' or the dataset switch, so neither the case nor the application reveals which family is right.
+
+As a smoke test, every case was scored with the application's own pipeline against the 85 validation families (the dataset copy of the case's own family is left out, as in the application; the gender filter is applied only when both genders are known).
+Table~\ref{tab:testcases} shows that the real family is ranked first in five of the six cases without the filter, and within the top four in all six; with the gender filter it is first in five and second in the sixth.
+This is a check that the application works, not an accuracy estimate: there are six cases, and the families are validation families that were also used to make choices (Section~\ref{sec:searchprotocol}).
+
+\begin{table}[t]
+\centering\tablesize
+\input{tables/testcases}
+\caption{Real family of each test case ranked among the 85 validation families by the application's pipeline. Gender columns are the values recorded for the case.}
+\label{tab:testcases}
+\end{table}
+
+\subsection{Limits of the application}
+
+The application filters only on gender. It has no age filter and no field for a childhood photo, and it has not been tested on real family photographs: all families in this report are from the research data set, and it has not been evaluated on Egyptian families.

@@ -1,4 +1,4 @@
-\section{Conclusion}
+\section{Conclusion and future work}
 \label{sec:conclusion}
 
 We asked which searching family looks most like the relatives of a found person, instead of whether the found person matches an old photo. With a frozen ArcFace-style encoder, cosine similarity already gives 75.8\,\% kinship-verification accuracy on the official FIW test, and
@@ -8,3 +8,6 @@ Several plausible ideas did not help: classifier heads trained from scratch, coh
 
 The results come with clear limits. Search was evaluated on validation families rather than a held-out set, the childhood-photo gain is a proxy upper bound, FIW is not the Egyptian population, and the Egyptian study (RQ7), which motivates the project, has not been carried out.
 A local demonstration application and six test cases let a reviewer try the method on their own families, and the application never knows which family is right. Whatever its accuracy, the output is a shortlist of candidates for human review, and only DNA and the authorities can confirm a relationship.
+
+\paragraph{Future work.}
+In order of importance: collect and evaluate a consented Egyptian family set (RQ7) with the pipeline frozen; evaluate search on a genuinely held-out set, for example with the official search lists; re-run the fusion and age experiments on the fine-tuned encoder; use genuine childhood photos (UB KinFace, FG-NET, AgeDB) for the age-matching and fusion experiments; add training data to test whether the plateau at 82\,\% is a data limit; and extend the metadata filter beyond gender when ages or dates are available.
