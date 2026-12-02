@@ -51,6 +51,9 @@ work (CLF, YFA) motivate kinship as a complement to face matching. Sources: `doc
 4. **Fusion** (Phase 5): logistic regression over [kinship family score, childhood-photo score, photo available],
    fit on train families; ranks families even when only some have an old photo.
 5. **Confidence:** score margin between the first and second family; used for accuracy-vs-coverage.
+6. **Accuracy improvements** (Phase 8): flip test-time augmentation, a learned family score (logistic regression over
+   per-family features) and **fine-tuning the last ResNet stage** of the encoder on train-family kin pairs (symmetric
+   InfoNCE, other families as negatives, never the same source photo). See the Phase 8 results below.
 
 ## 5. Experiments and results
 
@@ -60,7 +63,7 @@ Frozen ArcFace cosine: **75.8% accuracy, AUC 0.839** (chance 50%; mean over rela
 (`metric_id`, chosen on val): **76.4%, AUC 0.845**; val AUC gain +0.010 (95% CI +0.007..+0.014). Siblings are
 easiest (brother–brother 87.6%), grandparents hardest (60–66%). Figure: `results/figures/phase7_per_relation.png`.
 *Answer:* off-the-shelf face embeddings already capture most of the kinship signal; a head on frozen embeddings adds
-about half a point. Fine-tuning the encoder is the remaining lever.
+about half a point. Fine-tuning the encoder is the remaining lever, and it is the one that works (Phase 8 below).
 
 ### RQ3 + RQ6: evidence ladder (search, strict, 85-family gallery)
 
@@ -104,6 +107,65 @@ The worst-ranked searches (`data/private_figures/failure_cases.png`, kept out of
 children** compared with adult relatives, often with sunglasses, strong head turns, or old low-quality prints —
 exactly the hard case the project targets, and a reason to prefer recent photos of the found person.
 
+### Phase 8: accuracy improvements (flip, learned family score, fine-tuned encoder)
+
+Same rules as before: every choice on validation, a step is kept only if its validation gain has a 95% family-bootstrap
+confidence interval that excludes 0, and the official test is scored once. Seed 42 (`docs/phases/phase-8-improvements.md`,
+`results/phase8_*.json`).
+
+| Step | Validation result | Verdict |
+|---|---|---|
+| Flip test-time augmentation | verification AUC 0.8060 → 0.8084, gain CI [+0.0009, +0.0041] | kept (small but real) |
+| Cohort s-norm | AUC 0.8084 → 0.8044, CI [−0.0071, −0.0005] | dropped (slightly worse) |
+| Learned family score | search rung-5 mAP 0.800 → 0.877, gain CI [+0.038, +0.116] | kept |
+| Fine-tuned encoder | verification AUC 0.808 → 0.906, gain CI [+0.087, +0.112] | kept |
+
+**Verification, official FIW test (99,962 pairs, run once):**
+
+| Encoder | Accuracy | AUC |
+|---|---|---|
+| Frozen ArcFace, cosine (Phase 2) | 75.8% | 0.839 |
+| + flip test-time augmentation | 76.1% | 0.842 |
+| **Fine-tuned last stage + flip** | **82.3%** | **0.905** |
+
+Per relation, fine-tuning lifts the parent–child pairs most (father–daughter 69.5 → 80.2%, father–son 72.9 → 81.6%,
+mother–daughter 75.9 → 83.0%, mother–son 74.5 → 83.4%) and grandparent pairs from 58–67% to 65–74%; brother–brother
+stays at 87.3%. The kinship head from Phase 3 (+0.5 pt) is superseded.
+
+**Search (85 validation families, strict photo rule, rung 5 = all evidence + gender filter):**
+
+| Scorer | top-1 | top-10 | mAP |
+|---|---|---|---|
+| Phase 4 cosine | 0.700 | 0.946 | 0.786 |
+| flip, cosine | 0.709 | 0.941 | 0.800 |
+| flip + learned family score | 0.818 | 0.959 | 0.877 |
+| fine-tuned, cosine | 0.795 | 0.977 | 0.861 |
+| fine-tuned + learned family score | 0.818 | 0.982 | 0.876 |
+
+The fine-tuned cosine alone beats the flip cosine (mAP gain CI [+0.024, +0.097]). Adding the learned family score on top
+gives no further significant gain (CI [−0.030, +0.027]): fine-tuning already captures what the learned score was adding.
+
+**Robustness.** The first run is not a one-seed accident: a second seed and a lower learning rate give the same ceiling.
+
+| Run | best val AUC | test accuracy | test AUC | search top-1 / top-10 / mAP |
+|---|---|---|---|---|
+| seed 42, lr 1e-5 | 0.906 | 82.3% | 0.905 | 0.795 / 0.977 / 0.861 |
+| seed 7, lr 1e-5 | 0.908 | 82.1% | 0.905 | 0.800 / 0.986 / 0.863 |
+| seed 42, lr 3e-6 | 0.906 | 82.3% | 0.905 | 0.795 / 0.968 / 0.859 |
+
+The lower rate peaks later and more smoothly but stops at the same accuracy, so the limit looks like the data (about
+3,000 training identities), not the optimiser. Seed 7 with lr 3e-6 was not run (the Kaggle competition data failed to
+mount twice).
+
+**Leakage check.** 82% is above the 78–80% in the literature, so the test was checked for overlap: 79 of 4,947 test
+faces (1.6%, about 11 families) are near-duplicates of pool faces, close to the frozen encoder's 66 (1.3%). Accuracy
+without pairs touching them is 82.2%, and validation (disjoint families) and test AUC agree (0.906 / 0.905). The check
+was done for the first run only.
+
+*Caveats:* search has no held-out set (the gallery is the validation families that also make the keep/drop choices); the
+Phase 4–5 tables above (childhood-photo fusion, confidence) were not re-run on the fine-tuned encoder, so they still
+describe the frozen one; Egyptian performance is unmeasured.
+
 ### Demo and test cases
 
 `scripts/demo_real.py` is a local Gradio app for the real use of the system: a volunteer uploads a found person and the
@@ -145,7 +207,8 @@ the small sample honestly.
 - **Misuse:** the same technique could expose private family relations or be used in paternity disputes; scope is
   consented missing-person search only.
 - **Bias:** FIW is mostly Western and adult; Egyptian performance must be measured, not assumed.
-- **Protocol limits:** our search protocol uses 85 val families (also used for Phase 3 early stopping); ages are
+- **Protocol limits:** our search protocol uses 85 val families (also used for Phase 3 early stopping); the fine-tuned
+  82.3% is above published numbers and was leakage-checked once; Phases 4–5 were not re-run on the fine-tuned encoder; ages are
   estimates; the "childhood photo" is a proxy; KinFaceW-I and age datasets are pending.
 - **Demo data:** the demo's test cases and dataset search use FIW validation families, so they are demonstrations, not a
   held-out evaluation. The case folders contain FIW research-dataset faces (research use only); the app keeps uploads in
@@ -154,8 +217,11 @@ the small sample honestly.
 
 ## 8. Conclusion
 
-Frozen face embeddings carry a strong kinship signal (75.8% on the official FIW test; training adds ~0.5 pt). The
-real gains come from **evidence**: going from one parent to both parents, siblings, all photos and a gender filter
+Frozen face embeddings carry a strong kinship signal (75.8% on the official FIW test; a head on top adds ~0.5 pt).
+**Fine-tuning the last ResNet stage of the encoder on train-family kin pairs raises it to 82.3% (AUC 0.905)**, and the
+gain held across a second seed and a lower learning rate; search with all evidence improves to top-10 97.7% and
+mAP 0.861 on the 85-family gallery. The evidence ladder that follows was measured with the frozen encoder. The
+largest gains come from **evidence**: going from one parent to both parents, siblings, all photos and a gender filter
 raises top-10 search accuracy from 50% to 95% on an 85-family gallery (chance after the gender filter: 23%), and fusing an old photo of the
 child lifts top-1 from 70% to 82% (FIW proxy, upper bound: the "childhood" photo is mostly an adult photo). For the
 most confident half of searches the true family is ranked first 95.5% of the time with kinship alone (97.3% with the
@@ -166,5 +232,6 @@ Egyptian families (RQ7) is the remaining question.
 
 `scripts/embed_faces.py` (or `kaggle_embed.py` on Kaggle GPU) → `eval_baseline.py`, `check_test_leakage.py` →
 `train_kin.py configs/phase3_*.json`, `compare_phase3.py` → `search_eval.py` → `estimate_ages.py`, `fusion_eval.py`
-→ `make_figures.py`, `make_summary.py`. Demos: `python scripts/demo_app.py` (replays the
+→ `make_figures.py`, `make_summary.py`. Phase 8: `phase8_stageA.py` (flip, learned family score), `kaggle_finetune.py` →
+`phase8_stageB.py [--tag ...]` (fine-tuned encoder). Demos: `python scripts/demo_app.py` (replays the
 evaluation), `python scripts/demo_real.py` (upload your own found person and families); `scripts/make_test_cases.py` builds `test_cases/`.
