@@ -213,8 +213,10 @@ def candidate(f, rank):
         more = f'<span class="sl-more">+{len(faces) - SHOW} more</span>' if len(faces) > SHOW else ""
         cols += (f'<section><h4>{g}<span>{f["per"][g]:.2f}</span></h4>'
                  f'<div class="sl-faces">{"".join(tile(s, p) for s, p in faces[:SHOW])}{more}</div></section>')
-    return (f'<article class="sl-cand"><header><span class="sl-rank">{rank}</span>'
-            f'<div class="sl-name"><h3>{html.escape(f["name"])}</h3><span class="sl-tag">{"your upload" if f["source"] == "yours" else "dataset"}</span></div>'
+    # highest score is highlighted, but worded as a candidate: there is always a rank 1, even for a stranger (CLAUDE.md)
+    top = '<span class="sl-tag mark">Most likely candidate, check first</span>' if rank == 1 else ""
+    return (f'<article class="sl-cand{" is-true" if rank == 1 else ""}"><header><span class="sl-rank">{rank}</span>'
+            f'<div class="sl-name"><h3>{html.escape(f["name"])}</h3><span class="sl-tag">{"your upload" if f["source"] == "yours" else "dataset"}</span>{top}</div>'
             f'<div class="sl-score"><b>{f["score"]:.3f}</b><small>similarity</small></div></header>'
             f'<div class="sl-rel">{cols}</div></article>')
 
