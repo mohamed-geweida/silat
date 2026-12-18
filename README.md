@@ -4,6 +4,14 @@
 Rank searching families by how likely they are to be related to a found person, from the faces of parents, siblings and family photos.</p>
 
 <p align="center">
+  <a href="docs/paper/main.pdf"><b>Report (PDF)</b></a> &nbsp;·&nbsp;
+  <a href="docs/Silat_Presentation.pptx"><b>Presentation</b></a> &nbsp;·&nbsp;
+  <a href="#try-it-the-demo"><b>Demo</b></a> &nbsp;·&nbsp;
+  <a href="docs/PLAN.md"><b>Project plan</b></a> &nbsp;·&nbsp;
+  <a href="docs/ETHICS.md"><b>Ethics</b></a>
+</p>
+
+<p align="center">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&labelColor=0B3C49&logo=python&logoColor=white">
   <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-ResNet--50-EE4C2C?style=for-the-badge&labelColor=0B3C49&logo=pytorch&logoColor=white">
   <img alt="InsightFace" src="https://img.shields.io/badge/Encoder-ArcFace-1F6F78?style=for-the-badge&labelColor=0B3C49&logo=onnx&logoColor=white">
@@ -17,6 +25,18 @@ Rank searching families by how likely they are to be related to a found person, 
 
 An academic computer vision project. All numbers below are on public research data (FIW); accuracy on Egyptian
 families has not been measured yet.
+
+## Contents
+
+1. [Highlights](#highlights)
+2. [Why this matters](#why-this-matters)
+3. [How it works](#how-it-works)
+4. [Evaluation rules](#evaluation-rules)
+5. [Per-relation verification](#per-relation-verification-official-fiw-test)
+6. [Try it: the demo](#try-it-the-demo)
+7. [Quick start](#quick-start)
+8. [Project status](#project-status) and [repository layout](#repository-layout)
+9. [Ethics, limitations, team and citation](#ethics-and-privacy)
 
 ---
 
@@ -78,7 +98,7 @@ Every result follows the same rules, so numbers can be compared with published w
 
 ```mermaid
 flowchart TB
-    FIW["FIW: ~1,000 families"] --> SPLIT{"Split by family ID<br/>never by image or pair"}
+    FIW["FIW (Kaggle copy): 786 labelled families"] --> SPLIT{"Split by family ID<br/>never by image or pair"}
     SPLIT --> TR["Train families<br/>fit encoder, scorer weights"]
     SPLIT --> VA["Validation families<br/>all choices and thresholds"]
     SPLIT --> TE["Official test set<br/>scored once"]
@@ -162,7 +182,7 @@ Full plan: [docs/PLAN.md](docs/PLAN.md). Full report (PDF): [docs/paper/main.pdf
 
 ```
 silat/
-├── docs/            plan, phase notes, data, ethics, report, slides
+├── docs/            plan, phase notes, data, ethics, report (paper/), presentation
 ├── configs/         experiment and split configs
 ├── scripts/         embedding, evaluation, fine-tuning, demos, test-case builder
 ├── results/         metrics (JSON), figures, summary.md
@@ -187,6 +207,29 @@ Non-negotiable rules, in full in [docs/ETHICS.md](docs/ETHICS.md):
 - Search has no held-out set: the gallery is the validation families used to make choices. Phases 4-5 were not re-run on the fine-tuned encoder.
 - The "childhood photo" evidence uses the youngest-looking other photo of a person (a proxy), so it is an upper bound.
 - Fine-tuning gains plateau near 82 %; the limit looks like data (about 3,000 training identities), not the optimiser.
+
+## Team
+
+Course project, **Computer Vision**, Faculty of Computers & Artificial Intelligence, **Damietta University**.
+
+| Role | Name |
+|---|---|
+| Authors | Mohamed Geweida, Fares Taha, Fares Elghopashy |
+| Supervisor | Prof. Dr. Ahmed Elharby |
+
+## Citation
+
+If you use this work, please cite the report ([docs/paper/main.pdf](docs/paper/main.pdf)):
+
+```bibtex
+@techreport{silat2026,
+  title       = {Silat: Multi-Evidence Kinship Search for Missing Children},
+  author      = {Geweida, Mohamed and Taha, Fares and Elghopashy, Fares},
+  institution = {Faculty of Computers \& Artificial Intelligence, Damietta University},
+  year        = {2026},
+  note        = {Supervisor: Prof. Dr. Ahmed Elharby}
+}
+```
 
 ## Credits
 
