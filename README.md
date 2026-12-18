@@ -1,13 +1,15 @@
-<h1 align="center">Silat (صِلة)</h1>
+<p align="center"><img src="docs/images/banner.png" alt="Silat (صِلة)" width="100%"></p>
+
 <p align="center"><b>Multi-evidence kinship search for missing children</b><br>
 Rank searching families by how likely they are to be related to a found person, from the faces of parents, siblings and family photos.</p>
 
 <p align="center">
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white">
-  <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white">
-  <img alt="Gradio demo" src="https://img.shields.io/badge/demo-Gradio-F97316">
-  <img alt="Dataset FIW" src="https://img.shields.io/badge/data-FIW-3446B8">
-  <img alt="Status" src="https://img.shields.io/badge/status-research%20prototype-lightgrey">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&labelColor=0B3C49&logo=python&logoColor=white">
+  <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-ResNet--50-EE4C2C?style=for-the-badge&labelColor=0B3C49&logo=pytorch&logoColor=white">
+  <img alt="InsightFace" src="https://img.shields.io/badge/Encoder-ArcFace-1F6F78?style=for-the-badge&labelColor=0B3C49&logo=onnx&logoColor=white">
+  <img alt="Gradio demo" src="https://img.shields.io/badge/Demo-Gradio-F97316?style=for-the-badge&labelColor=0B3C49&logo=gradio&logoColor=white">
+  <img alt="Dataset FIW" src="https://img.shields.io/badge/Data-FIW-3446B8?style=for-the-badge&labelColor=0B3C49">
+  <img alt="Status" src="https://img.shields.io/badge/Status-research%20prototype-F2A541?style=for-the-badge&labelColor=0B3C49">
 </p>
 
 > **Silat** is Arabic for "bond" or "family tie". The system produces a **shortlist of families for human volunteers
