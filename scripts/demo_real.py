@@ -18,6 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import cv2
+import torch  # must load before gradio on Windows (else c10.dll WinError 1114)
 import gradio as gr
 import numpy as np
 import torch

@@ -22,6 +22,7 @@ import random
 from collections import defaultdict
 
 import cv2
+import torch  # must load before gradio on Windows (else c10.dll WinError 1114)
 import gradio as gr
 import numpy as np
 from insightface.app import FaceAnalysis
